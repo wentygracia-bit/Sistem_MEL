@@ -229,34 +229,7 @@ $indModel = new Indicator();
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <h3 style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 0;"><?= htmlspecialchars($act['activity_name']) ?></h3>
                             <span class="badge badge-success"><?= htmlspecialchars($act['status']) ?></span>
-                            <?php 
-                            $currentType = $act['activity_type'] ?? 'Kuantitatif';
-                            if (in_array((int)$currentUser['role_id'], [2, 3])): 
-                            ?>
-                                <div style="display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; padding: 2px 8px; border-radius: 20px; border: 1px solid #e2e8f0;" title="Ubah jenis kegiatan secara langsung tanpa klik Edit Kegiatan">
-                                    <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">Jenis:</span>
-                                    <select 
-                                        id="act-type-select-<?= (int)$act['activity_id'] ?>"
-                                        class="activity-type-direct-select"
-                                        data-prev="<?= htmlspecialchars($currentType) ?>"
-                                        onchange="quickChangeActivityType(this, <?= (int)$act['activity_id'] ?>, <?= (int)$project['project_id'] ?>)"
-                                        style="font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 14px; cursor: pointer; outline: none; border: 1px solid <?= $currentType === 'Kuantitatif' ? '#93c5fd' : '#fcd34d' ?>; background: <?= $currentType === 'Kuantitatif' ? '#eff6ff' : '#fffbeb' ?>; color: <?= $currentType === 'Kuantitatif' ? '#1d4ed8' : '#b45309' ?>; transition: all 0.2s ease;">
-                                        <option value="Kuantitatif" <?= $currentType === 'Kuantitatif' ? 'selected' : '' ?>>📊 Kuantitatif</option>
-                                        <option value="Kualitatif" <?= $currentType === 'Kualitatif' ? 'selected' : '' ?>>📄 Kualitatif</option>
-                                    </select>
-                                    <span id="type-feedback-<?= (int)$act['activity_id'] ?>" style="font-size: 0.72rem; display: none;"></span>
-                                </div>
-                            <?php else: ?>
-                                <?php if ($currentType === 'Kuantitatif'): ?>
-                                    <span class="badge" style="background: linear-gradient(135deg, #dbeafe, #eff6ff); color: #1d4ed8; border: 1px solid #93c5fd; font-size: 0.72rem; padding: 2px 8px;" title="Kegiatan berjenis Kuantitatif: diukur dengan angka/numerik">
-                                        <i class="fa-solid fa-chart-bar"></i> Kuantitatif
-                                    </span>
-                                <?php else: ?>
-                                    <span class="badge" style="background: linear-gradient(135deg, #fef3c7, #fffbeb); color: #b45309; border: 1px solid #fcd34d; font-size: 0.72rem; padding: 2px 8px;" title="Kegiatan berjenis Kualitatif: diukur dengan narasi/deskriptif">
-                                        <i class="fa-solid fa-file-lines"></i> Kualitatif
-                                    </span>
-                                <?php endif; ?>
-                            <?php endif; ?>
+                            <?php $currentType = $act['activity_type'] ?? 'Kuantitatif'; ?>
                             <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
                                 <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 0.75rem; border-color: #cbd5e1;" title="Edit Rincian Kegiatan" onclick='openEditActivityModal(<?= json_encode($act, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                                     <i class="fa-solid fa-pen-to-square" style="color: #0284c7;"></i> Edit Kegiatan
@@ -301,9 +274,6 @@ $indModel = new Indicator();
                 <div style="margin-top: 16px; background: #f8fafc; border-radius: var(--radius-sm); padding: 14px; border: 1px solid #e2e8f0;">
                     <div style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <span><i class="fa-solid fa-bullseye"></i> Indikator Capaian Kinerja (KPI)</span>
-                        <span style="font-size: 0.78rem; font-weight: normal; color: #64748b;">
-                            Tipe Kegiatan: <strong id="kpi-type-badge-<?= (int)$act['activity_id'] ?>" style="color: <?= $currentType === 'Kuantitatif' ? '#1d4ed8' : '#b45309' ?>;"><?= htmlspecialchars($currentType) ?></strong>
-                        </span>
                     </div>
 
                     <?php
@@ -313,26 +283,38 @@ $indModel = new Indicator();
                         <div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">Belum ada target indikator.</div>
                     <?php else: ?>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
-                            <?php foreach ($indicators as $ind): ?>
+                            <?php foreach ($indicators as $ind):
+                                $indType = $ind['activity_type'] ?? $currentType;
+                            ?>
                                 <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; position: relative;">
                                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                                         <div style="flex: 1;">
                                             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                                 <div style="font-size: 0.88rem; font-weight: 700; color: #1e293b;"><?= htmlspecialchars($ind['indicator_name']) ?></div>
-                                                <span id="ind-badge-<?= (int)$ind['indicator_id'] ?>" class="ind-type-badge-act-<?= (int)$act['activity_id'] ?> badge" style="<?= ($currentType === 'Kualitatif') ? 'background: #fffbeb; color: #b45309; border: 1px solid #fcd34d;' : 'background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd;' ?> font-size: 0.68rem; padding: 1px 7px;">
-                                                    <?= ($currentType === 'Kualitatif') ? '<i class="fa-solid fa-file-lines"></i> Kualitatif' : '<i class="fa-solid fa-chart-bar"></i> Kuantitatif' ?>
+                                                <span id="ind-badge-<?= (int)$ind['indicator_id'] ?>" class="ind-type-badge-act-<?= (int)$act['activity_id'] ?> badge" style="<?= ($indType === 'Kualitatif') ? 'background: #fffbeb; color: #b45309; border: 1px solid #fcd34d;' : 'background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd;' ?> font-size: 0.68rem; padding: 1px 7px;">
+                                                    <?= ($indType === 'Kualitatif') ? '<i class="fa-solid fa-file-lines"></i> Kualitatif' : '<i class="fa-solid fa-chart-bar"></i> Kuantitatif' ?>
                                                 </span>
                                             </div>
                                         </div>
                                         <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
-                                            <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 6px; font-size: 0.72rem; border-color: #cbd5e1;" title="Edit Indikator KPI" onclick='openEditIndicatorModal(<?= json_encode($ind, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (int)$act['activity_id'] ?>)'>
-                                                <i class="fa-solid fa-pen-to-square" style="color: #0284c7;"></i>
-                                            </button>
+                                            <div style="display: flex; gap: 4px; align-items: center;">
+                                                <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 6px; font-size: 0.72rem; border-color: #cbd5e1;" title="Edit Indikator KPI" onclick='openEditIndicatorModal(<?= json_encode($ind, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (int)$act['activity_id'] ?>)'>
+                                                    <i class="fa-solid fa-pen-to-square" style="color: #0284c7;"></i>
+                                                </button>
+                                                <form action="<?= BASE_URL ?>/projects/delete-indicator" method="POST" style="display: inline; margin: 0;" onsubmit="return confirm('Hapus indikator <?= htmlspecialchars(addslashes($ind['indicator_name'])) ?>?');">
+                                                    <input type="hidden" name="project_id" value="<?= (int)$project['project_id'] ?>">
+                                                    <input type="hidden" name="activity_id" value="<?= (int)$act['activity_id'] ?>">
+                                                    <input type="hidden" name="indicator_id" value="<?= (int)$ind['indicator_id'] ?>">
+                                                    <button type="submit" class="btn btn-secondary btn-sm" style="padding: 2px 6px; font-size: 0.72rem; border-color: #fecaca; background: #fef2f2;" title="Hapus Indikator KPI">
+                                                        <i class="fa-solid fa-trash" style="color: #dc2626;"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
                                         <?php endif; ?>
                                     </div>
 
                                     <!-- Tampilan Target Kualitatif -->
-                                    <div id="ind-kual-view-<?= (int)$ind['indicator_id'] ?>" class="ind-kual-box-act-<?= (int)$act['activity_id'] ?>" style="display: <?= ($currentType === 'Kualitatif') ? 'block' : 'none' ?>; margin-top: 8px; padding: 8px 10px; background: #fffdf5; border-left: 3px solid #f59e0b; border-radius: 4px;">
+                                    <div id="ind-kual-view-<?= (int)$ind['indicator_id'] ?>" class="ind-kual-box-act-<?= (int)$act['activity_id'] ?>" style="display: <?= ($indType === 'Kualitatif') ? 'block' : 'none' ?>; margin-top: 8px; padding: 8px 10px; background: #fffdf5; border-left: 3px solid #f59e0b; border-radius: 4px;">
                                         <div style="font-size: 0.74rem; color: #78350f; font-weight: 700;">Target Capaian Kualitatif:</div>
                                         <div style="font-size: 0.83rem; color: #334155; margin-top: 3px; line-height: 1.4;">
                                             <?= nl2br(htmlspecialchars($ind['target_description'] ?: ($ind['description'] ?: 'Belum ada deskripsi target kualitatif'))) ?>
@@ -340,7 +322,7 @@ $indModel = new Indicator();
                                     </div>
 
                                     <!-- Tampilan Target Kuantitatif -->
-                                    <div id="ind-kuan-view-<?= (int)$ind['indicator_id'] ?>" class="ind-kuan-box-act-<?= (int)$act['activity_id'] ?>" style="display: <?= ($currentType === 'Kuantitatif') ? 'flex' : 'none' ?>; justify-content: space-between; align-items: baseline; margin-top: 6px;">
+                                    <div id="ind-kuan-view-<?= (int)$ind['indicator_id'] ?>" class="ind-kuan-box-act-<?= (int)$act['activity_id'] ?>" style="display: <?= ($indType === 'Kuantitatif') ? 'flex' : 'none' ?>; justify-content: space-between; align-items: baseline; margin-top: 6px;">
                                         <div style="font-size: 0.78rem; color: var(--text-muted);">Target Angka:</div>
                                         <div style="font-size: 1rem; font-weight: 800; color: #2e4a16;">
                                             <?= number_format($ind['target_value'] ?? 0, 0, ',', '.') ?> <?= htmlspecialchars($ind['unit'] ?? '') ?>
@@ -360,13 +342,19 @@ $indModel = new Indicator();
                     <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
                     <!-- Form Tambah Indikator Capaian Kinerja (KPI) (Tanpa dropdown duplikat) -->
                     <div style="margin-top: 14px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: var(--radius-sm); padding: 12px 14px;">
-                        <div style="font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                        <div style="font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <span style="display: flex; align-items: center; gap: 6px;">
                                 <i class="fa-solid fa-circle-plus" style="color: #274312;"></i> Tambah Indikator Capaian Kinerja (KPI)
                             </span>
-                            <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">
-                                Mengikuti Jenis Kegiatan: <strong id="add-ind-current-type-label-<?= (int)$act['activity_id'] ?>" style="color: <?= $currentType === 'Kuantitatif' ? '#1d4ed8' : '#b45309' ?>;"><?= htmlspecialchars($currentType) ?></strong>
-                            </span>
+                            <div style="display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; padding: 2px 8px; border-radius: 20px; border: 1px solid #e2e8f0;">
+                                <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">Jenis:</span>
+                                <select
+                                    onchange="document.getElementById('add-ind-type-hidden-<?= (int)$act['activity_id'] ?>').value = this.value; toggleAddKpiType(<?= (int)$act['activity_id'] ?>, this.value); this.style.background = this.value === 'Kuantitatif' ? '#eff6ff' : '#fffbeb'; this.style.color = this.value === 'Kuantitatif' ? '#1d4ed8' : '#b45309'; this.style.borderColor = this.value === 'Kuantitatif' ? '#93c5fd' : '#fcd34d';"
+                                    style="font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 14px; cursor: pointer; outline: none; border: 1px solid <?= $currentType === 'Kuantitatif' ? '#93c5fd' : '#fcd34d' ?>; background: <?= $currentType === 'Kuantitatif' ? '#eff6ff' : '#fffbeb' ?>; color: <?= $currentType === 'Kuantitatif' ? '#1d4ed8' : '#b45309' ?>;">
+                                    <option value="Kuantitatif" <?= $currentType === 'Kuantitatif' ? 'selected' : '' ?>>📊 Kuantitatif</option>
+                                    <option value="Kualitatif" <?= $currentType === 'Kualitatif' ? 'selected' : '' ?>>📄 Kualitatif</option>
+                                </select>
+                            </div>
                         </div>
                         <form action="<?= BASE_URL ?>/projects/add-indicator" method="POST" id="form-add-ind-<?= (int)$act['activity_id'] ?>">
                             <input type="hidden" name="project_id" value="<?= (int)$project['project_id'] ?>">
@@ -506,14 +494,11 @@ $indModel = new Indicator();
             <input type="hidden" name="indicator_id" id="edit_ind_id">
 
             <div class="form-group">
-                <label class="form-label">Jenis Kegiatan (Mengikuti Kegiatan Utama)</label>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="hidden" name="activity_type" id="edit_ind_type" value="Kuantitatif">
-                    <span id="edit_ind_type_badge" class="badge" style="font-size: 0.82rem; padding: 5px 12px; font-weight: 600;">
-                        Kuantitatif
-                    </span>
-                    <small style="color: var(--text-muted); font-size: 0.76rem;">Jenis indikator otomatis mengikuti jenis kegiatan induk.</small>
-                </div>
+                <label class="form-label">Jenis Indikator *</label>
+                <select name="activity_type" id="edit_ind_type" class="form-control" onchange="toggleKpiEditType(this.value)" required>
+                    <option value="Kuantitatif">Kuantitatif (Terukur Angka)</option>
+                    <option value="Kualitatif">Kualitatif (Deskriptif/Narasi)</option>
+                </select>
             </div>
 
             <div class="form-group">
@@ -632,30 +617,7 @@ function quickChangeActivityType(selectEl, activityId, projectId) {
                 kpiBadge.style.color = (newType === 'Kuantitatif') ? '#1d4ed8' : '#b45309';
             }
 
-            // Sinkronkan badge jenis pada seluruh kartu indikator di bawah kegiatan ini
-            document.querySelectorAll('.ind-type-badge-act-' + activityId).forEach(el => {
-                if (newType === 'Kualitatif') {
-                    el.style.background = '#fffbeb';
-                    el.style.color = '#b45309';
-                    el.style.borderColor = '#fcd34d';
-                    el.innerHTML = '<i class="fa-solid fa-file-lines"></i> Kualitatif';
-                } else {
-                    el.style.background = '#eff6ff';
-                    el.style.color = '#1d4ed8';
-                    el.style.borderColor = '#93c5fd';
-                    el.innerHTML = '<i class="fa-solid fa-chart-bar"></i> Kuantitatif';
-                }
-            });
-
-            // Tampilkan/sembunyikan blok target kualitatif vs kuantitatif pada kartu indikator
-            document.querySelectorAll('.ind-kual-box-act-' + activityId).forEach(el => {
-                el.style.display = (newType === 'Kualitatif') ? 'block' : 'none';
-            });
-            document.querySelectorAll('.ind-kuan-box-act-' + activityId).forEach(el => {
-                el.style.display = (newType === 'Kuantitatif') ? 'flex' : 'none';
-            });
-
-            // Sinkronkan form tambah indikator untuk kegiatan ini
+            // Sinkronkan form tambah indikator untuk kegiatan ini (indikator yang sudah ada tetap sesuai jenisnya masing-masing)
             const addHiddenType = document.getElementById('add-ind-type-hidden-' + activityId);
             if (addHiddenType) {
                 addHiddenType.value = newType;
@@ -745,31 +707,13 @@ function openEditIndicatorModal(ind, activityId) {
     document.getElementById('edit_ind_activity_id').value = activityId || '';
     document.getElementById('edit_ind_name').value = ind.indicator_name || '';
 
-    // Ambil jenis kegiatan dari kegiatan induk (menggunakan dropdown atas jika ada)
-    const actDirectSelect = document.getElementById('act-type-select-' + activityId);
-    const parentType = actDirectSelect ? actDirectSelect.value : (ind.activity_type || 'Kuantitatif');
-
-    const typeHidden = document.getElementById('edit_ind_type');
-    if (typeHidden) {
-        typeHidden.value = parentType;
+    const indType = ind.activity_type || 'Kuantitatif';
+    const typeSelect = document.getElementById('edit_ind_type');
+    if (typeSelect) {
+        typeSelect.value = indType;
     }
 
-    const typeBadge = document.getElementById('edit_ind_type_badge');
-    if (typeBadge) {
-        if (parentType === 'Kualitatif') {
-            typeBadge.style.background = '#fffbeb';
-            typeBadge.style.color = '#b45309';
-            typeBadge.style.border = '1px solid #fcd34d';
-            typeBadge.innerHTML = '<i class="fa-solid fa-file-lines"></i> Kualitatif';
-        } else {
-            typeBadge.style.background = '#eff6ff';
-            typeBadge.style.color = '#1d4ed8';
-            typeBadge.style.border = '1px solid #93c5fd';
-            typeBadge.innerHTML = '<i class="fa-solid fa-chart-bar"></i> Kuantitatif';
-        }
-    }
-
-    toggleKpiEditType(parentType);
+    toggleKpiEditType(indType);
 
     document.getElementById('edit_ind_target').value = (ind.target_value !== null && ind.target_value !== undefined) ? ind.target_value : '';
     document.getElementById('edit_ind_unit').value = ind.unit || '';

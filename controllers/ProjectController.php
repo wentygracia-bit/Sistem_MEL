@@ -265,10 +265,7 @@ class ProjectController {
         $description = trim($_POST['description'] ?? '');
         $targetDescription = trim($_POST['target_description'] ?? '');
 
-        // Ambil jenis kegiatan langsung dari kegiatan induk agar selalu sinkron
-        $activityModel = new Activity();
-        $parentActivity = $activityModel->findById($activityId);
-        $activityType = $parentActivity['activity_type'] ?? (trim($_POST['activity_type'] ?? 'Kuantitatif'));
+        $activityType = trim($_POST['activity_type'] ?? 'Kuantitatif');
 
         if (!in_array($activityType, ['Kuantitatif', 'Kualitatif'])) {
             $activityType = 'Kuantitatif';
@@ -387,25 +384,21 @@ class ProjectController {
         $description = trim($_POST['description'] ?? '');
         $targetDescription = trim($_POST['target_description'] ?? '');
 
-        // Ambil jenis kegiatan langsung dari kegiatan induk agar selalu sinkron
-        $activityModel = new Activity();
-        $parentActivity = $activityModel->findById($activityId);
-        $activityType = $parentActivity['activity_type'] ?? (trim($_POST['activity_type'] ?? 'Kuantitatif'));
+        $indicatorModel = new Indicator();
+        $existing = $indicatorModel->findById($indicatorId);
+        if (!$existing) {
+            AuthHelper::setFlash('error', 'Indikator tidak ditemukan.');
+            header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId . '#act-' . $activityId);
+            exit;
+        }
 
+        $activityType = trim($_POST['activity_type'] ?? ($existing['activity_type'] ?? 'Kuantitatif'));
         if (!in_array($activityType, ['Kuantitatif', 'Kualitatif'])) {
             $activityType = 'Kuantitatif';
         }
 
         if ($indicatorId <= 0 || empty($indicatorName)) {
             AuthHelper::setFlash('error', 'Nama indikator wajib diisi.');
-            header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId . '#act-' . $activityId);
-            exit;
-        }
-
-        $indicatorModel = new Indicator();
-        $existing = $indicatorModel->findById($indicatorId);
-        if (!$existing) {
-            AuthHelper::setFlash('error', 'Indikator tidak ditemukan.');
             header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId . '#act-' . $activityId);
             exit;
         }
@@ -445,6 +438,31 @@ class ProjectController {
         $indicatorModel->update($indicatorId, $indicatorName, $targetValue, $unit, $description, $activityType, $targetDescription);
 
         AuthHelper::setFlash('success', 'Indikator KPI (' . $activityType . ') berhasil diperbarui.');
+        header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId . '#act-' . $activityId);
+        exit;
+    }
+
+    public function deleteIndicator(): void {
+        AuthHelper::requireRole([2, 3]);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASE_URL . '/projects');
+            exit;
+        }
+
+        $projectId = (int)($_POST['project_id'] ?? 0);
+        $activityId = (int)($_POST['activity_id'] ?? 0);
+        $indicatorId = (int)($_POST['indicator_id'] ?? 0);
+
+        $indicatorModel = new Indicator();
+        $existing = $indicatorModel->findById($indicatorId);
+        if (!$existing || (int)$existing['activity_id'] !== $activityId) {
+            AuthHelper::setFlash('error', 'Indikator tidak ditemukan.');
+        } elseif ($indicatorModel->delete($indicatorId)) {
+            AuthHelper::setFlash('success', 'Indikator KPI berhasil dihapus.');
+        } else {
+            AuthHelper::setFlash('error', 'Gagal menghapus indikator.');
+        }
+
         header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId . '#act-' . $activityId);
         exit;
     }

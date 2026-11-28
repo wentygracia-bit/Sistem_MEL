@@ -95,6 +95,10 @@ switch ($path) {
         (new ProjectController())->editIndicator();
         break;
 
+    case '/projects/delete-indicator':
+        (new ProjectController())->deleteIndicator();
+        break;
+
     case '/projects/update-activity-type':
         (new ProjectController())->updateActivityType();
         break;
