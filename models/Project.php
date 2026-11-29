@@ -44,6 +44,76 @@ class Project {
         return $stmt->fetchAll();
     }
 
+    /** Statistik ringkasan publik dari seluruh proyek & kegiatan (terlepas dari status publikasi) */
+    public function getPublicSummaryStats(): array {
+        $totalProjects  = (int)$this->db->query("SELECT COUNT(*) FROM projects")->fetchColumn();
+        $activeProjects = (int)$this->db->query("SELECT COUNT(*) FROM projects WHERE status = 'Aktif'")->fetchColumn();
+        $totalActivities = (int)$this->db->query("SELECT COUNT(*) FROM activities a JOIN projects p ON a.project_id = p.project_id")->fetchColumn();
+
+        return [
+            'total_projects'   => $totalProjects,
+            'active_projects'  => $activeProjects,
+            'total_activities' => $totalActivities,
+        ];
+    }
+
+    /** Daftar proyek berstatus Dipublikasikan beserta wilayah kerja & progres capaian terverifikasi */
+    public function getPublicProjectsWithProgress(): array {
+        $stmt = $this->db->query("
+            SELECT p.*,
+                   (SELECT COUNT(*) FROM activities a WHERE a.project_id = p.project_id) as total_activities,
+                   (SELECT GROUP_CONCAT(DISTINCT NULLIF(TRIM(a.location), '') ORDER BY a.activity_id SEPARATOR ', ')
+                    FROM activities a
+                    WHERE a.project_id = p.project_id) as work_area
+            FROM projects p
+            WHERE p.public_status = 'Dipublikasikan'
+            ORDER BY p.project_id DESC
+        ");
+        $projects = $stmt->fetchAll();
+
+        $indStmt = $this->db->prepare("
+            SELECT i.indicator_id, i.activity_type, i.target_value,
+                   COALESCE((SELECT SUM(fu.realization_value)
+                             FROM field_updates fu
+                             WHERE fu.activity_id = i.activity_id
+                               AND fu.status IN ('Terverifikasi', 'Dievaluasi')), 0) as verified_realization,
+                   (SELECT COUNT(*)
+                    FROM field_updates fu
+                    WHERE fu.activity_id = i.activity_id
+                      AND fu.status IN ('Terverifikasi', 'Dievaluasi')) as verified_count
+            FROM indicators i
+            JOIN activities a ON i.activity_id = a.activity_id
+            WHERE a.project_id = ?
+        ");
+
+        foreach ($projects as &$proj) {
+            $indStmt->execute([(int)$proj['project_id']]);
+            $indicators = $indStmt->fetchAll();
+
+            $percentages = [];
+            foreach ($indicators as $ind) {
+                if ((int)$ind['verified_count'] === 0) {
+                    continue;
+                }
+                if (($ind['activity_type'] ?? 'Kuantitatif') === 'Kualitatif') {
+                    continue;
+                }
+                $target = (float)($ind['target_value'] ?? 0);
+                if ($target <= 0) {
+                    continue;
+                }
+                $real = (float)($ind['verified_realization'] ?? 0);
+                $percentages[] = min(100.0, round(($real / $target) * 100, 1));
+            }
+
+            $proj['public_progress'] = !empty($percentages)
+                ? min(100.0, round(array_sum($percentages) / count($percentages), 1))
+                : null;
+        }
+
+        return $projects;
+    }
+
     public function findById(int $projectId): ?array {
         $stmt = $this->db->prepare("
             SELECT p.*, u.name as creator_name 

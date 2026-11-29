@@ -617,14 +617,24 @@
 <body>
 
 <?php
-// Hanya hasil MEL yang berstatus Disetujui yang ditampilkan di tabel publik.
-// Ini adalah penyaring tambahan di view, bukan pengganti pembatasan di controller.
-$publishedMelResults = array_values(array_filter(
-    $melResults ?? [],
-    static fn($result) => ($result['status'] ?? '') === 'Disetujui'
-));
-
 $publicProjects = $publicProjects ?? [];
+$publicStats    = $publicStats ?? ['total_projects' => 0, 'active_projects' => 0, 'total_activities' => 0];
+
+$formatIndoMonthYear = static function (?string $dateStr): string {
+    if (empty($dateStr)) {
+        return '-';
+    }
+    $months = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+    $ts = strtotime($dateStr);
+    if (!$ts) {
+        return '-';
+    }
+    return ($months[(int)date('n', $ts)] ?? date('F', $ts)) . ' ' . date('Y', $ts);
+};
 ?>
 
 <!-- HEADER -->
@@ -715,33 +725,36 @@ $publicProjects = $publicProjects ?? [];
                 </div>
                 <div>
                     <div class="metric-value">
-                        <?= count($publicProjects) ?>
+                        <?= number_format((int)$publicStats['total_projects'], 0, ',', '.') ?>
                     </div>
-                    <div class="metric-label">Proyek Dipublikasikan</div>
+                    <div class="metric-label">Total Proyek</div>
+                    <div style="font-size:.78rem;color:var(--public-muted);margin-top:2px;">Seluruh proyek yang tercatat di sistem</div>
                 </div>
             </div>
 
             <div class="metric-card">
                 <div class="metric-icon">
-                    <i class="fa-solid fa-file-circle-check"></i>
+                    <i class="fa-solid fa-seedling"></i>
                 </div>
                 <div>
                     <div class="metric-value">
-                        <?= count($publishedMelResults) ?>
+                        <?= number_format((int)$publicStats['active_projects'], 0, ',', '.') ?>
                     </div>
-                    <div class="metric-label">Hasil MEL Disahkan</div>
+                    <div class="metric-label">Proyek Aktif</div>
+                    <div style="font-size:.78rem;color:var(--public-muted);margin-top:2px;">Program yang sedang berjalan</div>
                 </div>
             </div>
 
             <div class="metric-card">
                 <div class="metric-icon">
-                    <i class="fa-solid fa-shield-halved"></i>
+                    <i class="fa-solid fa-list-check"></i>
                 </div>
                 <div>
-                    <div class="metric-value" style="font-size:1.25rem;">
-                        Transparan
+                    <div class="metric-value">
+                        <?= number_format((int)$publicStats['total_activities'], 0, ',', '.') ?>
                     </div>
-                    <div class="metric-label">Informasi untuk Publik</div>
+                    <div class="metric-label">Total Kegiatan</div>
+                    <div style="font-size:.78rem;color:var(--public-muted);margin-top:2px;">Kegiatan terdaftar di seluruh proyek</div>
                 </div>
             </div>
         </div>
@@ -764,17 +777,18 @@ $publicProjects = $publicProjects ?? [];
             <table class="public-table">
                 <thead>
                     <tr>
-                        <th>Kode Proyek</th>
-                        <th>Nama Program</th>
+                        <th style="width:48px;text-align:center;">No</th>
+                        <th>Nama Proyek</th>
+                        <th>Wilayah Kerja</th>
                         <th>Periode</th>
-                        <th>Kegiatan</th>
-                        <th>Publikasi</th>
+                        <th style="text-align:center;">Jumlah Kegiatan</th>
+                        <th style="min-width:165px;">Progres Capaian (%)</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($publicProjects)): ?>
                         <tr>
-                            <td colspan="5">
+                            <td colspan="6">
                                 <div class="empty-state">
                                     <i class="fa-solid fa-folder-open"></i>
                                     <strong>Belum ada proyek yang dipublikasikan</strong>
@@ -784,137 +798,67 @@ $publicProjects = $publicProjects ?? [];
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($publicProjects as $p): ?>
+                        <?php $no = 1; foreach ($publicProjects as $p): ?>
                             <tr>
-                                <td>
-                                    <span class="project-code">
-                                        <?= htmlspecialchars($p['project_code'] ?? '-', ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
+                                <td style="text-align:center;font-weight:700;color:var(--public-muted);">
+                                    <?= $no++ ?>
                                 </td>
 
                                 <td>
                                     <span class="item-title">
                                         <?= htmlspecialchars($p['project_name'] ?? '-', ENT_QUOTES, 'UTF-8') ?>
                                     </span>
-                                    <span class="item-description">
-                                        <?php
-                                        $description = trim($p['description'] ?? '');
-                                        echo htmlspecialchars(
-                                            mb_strimwidth($description, 0, 110, '...'),
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        );
-                                        ?>
+                                    <?php $description = trim($p['description'] ?? ''); ?>
+                                    <?php if ($description !== ''): ?>
+                                        <span class="item-description">
+                                            <?= htmlspecialchars(mb_strimwidth($description, 0, 110, '...'), ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <td>
+                                    <?php $workArea = trim($p['work_area'] ?? ''); ?>
+                                    <span style="font-size:.88rem;color:#334155;">
+                                        <?= $workArea !== '' ? htmlspecialchars($workArea, ENT_QUOTES, 'UTF-8') : '-' ?>
                                     </span>
                                 </td>
 
                                 <td>
                                     <?php
-                                    $startDate = !empty($p['start_date'])
-                                        ? date('d M Y', strtotime($p['start_date']))
-                                        : '-';
-
-                                    $endDate = !empty($p['end_date'])
-                                        ? date('d M Y', strtotime($p['end_date']))
-                                        : '-';
+                                    $startLabel = $formatIndoMonthYear($p['start_date'] ?? null);
+                                    $endLabel   = $formatIndoMonthYear($p['end_date'] ?? null);
+                                    $periodText = ($startLabel !== '-' && $endLabel !== '-')
+                                        ? ($startLabel === $endLabel ? $startLabel : $startLabel . ' – ' . $endLabel)
+                                        : ($startLabel !== '-' ? $startLabel : $endLabel);
                                     ?>
-                                    <span style="white-space:nowrap;">
-                                        <?= htmlspecialchars($startDate, ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                    <span style="display:block;color:var(--public-muted);font-size:.8rem;">
-                                        s/d <?= htmlspecialchars($endDate, ENT_QUOTES, 'UTF-8') ?>
+                                    <span style="white-space:nowrap;font-size:.88rem;font-weight:600;color:#1e293b;">
+                                        <?= htmlspecialchars($periodText, ENT_QUOTES, 'UTF-8') ?>
                                     </span>
                                 </td>
 
-                                <td>
+                                <td style="text-align:center;">
                                     <span class="activity-badge">
-                                        <?= (int) ($p['total_activities'] ?? 0) ?> Kegiatan
+                                        <?= (int)($p['total_activities'] ?? 0) ?> Kegiatan
                                     </span>
                                 </td>
 
                                 <td>
-                                    <span class="status-badge">
-                                        <i class="fa-solid fa-circle-check"></i>
-                                        <?= htmlspecialchars($p['public_status'] ?? 'Dipublikasikan', ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- HASIL MEL YANG TELAH DISAHKAN -->
-    <section class="content-card">
-        <div class="section-heading">
-            <div>
-                <h2>Hasil Monitoring & Evaluasi</h2>
-                <p>Ringkasan hasil MEL yang berstatus disahkan.</p>
-            </div>
-
-            <span class="section-count">
-                <?= count($publishedMelResults) ?> Hasil
-            </span>
-        </div>
-
-        <div class="table-responsive">
-            <table class="public-table">
-                <thead>
-                    <tr>
-                        <th>Kegiatan</th>
-                        <th>Program</th>
-                        <th>Tanggal Pengesahan</th>
-                        <th>Ringkasan Hasil</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (empty($publishedMelResults)): ?>
-                        <tr>
-                            <td colspan="5">
-                                <div class="empty-state">
-                                    <i class="fa-solid fa-file-circle-check"></i>
-                                    <strong>Belum ada hasil MEL yang diterbitkan</strong>
-                                    Hasil evaluasi akan ditampilkan setelah
-                                    memperoleh pengesahan.
-                                </div>
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($publishedMelResults as $r): ?>
-                            <tr>
-                                <td>
-                                    <span class="item-title">
-                                        <?= htmlspecialchars($r['activity_name'] ?? '-', ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($r['project_name'] ?? '-', ENT_QUOTES, 'UTF-8') ?>
-                                </td>
-
-                                <td>
-                                    <?php if (!empty($r['approval_date'])): ?>
-                                        <?= date('d M Y', strtotime($r['approval_date'])) ?>
+                                    <?php if ($p['public_progress'] !== null):
+                                        $pct = (float)$p['public_progress'];
+                                        $barColor = $pct >= 80 ? '#16a34a' : ($pct >= 50 ? '#d97706' : '#dc2626');
+                                    ?>
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+                                            <strong style="font-size:.9rem;color:<?= $barColor ?>;"><?= $pct ?>%</strong>
+                                        </div>
+                                        <div style="background:#e2e8f0;border-radius:999px;height:7px;overflow:hidden;">
+                                            <div style="background:<?= $barColor ?>;width:<?= min(100, $pct) ?>%;height:100%;border-radius:999px;"></div>
+                                        </div>
                                     <?php else: ?>
-                                        -
+                                        <span style="font-size:.82rem;color:var(--public-muted);font-style:italic;">
+                                            Belum tersedia
+                                        </span>
                                     <?php endif; ?>
                                 </td>
-
-                                <td>
-                                    <span class="item-description" style="max-width:380px;margin:0;">
-                                        <?= htmlspecialchars($r['result_summary'] ?? '-', ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <span class="status-badge">
-                                        <i class="fa-solid fa-stamp"></i>
-                                        Disahkan
-                                    </span>
-                                </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -922,6 +866,7 @@ $publicProjects = $publicProjects ?? [];
             </table>
         </div>
     </section>
+
 
     <!-- TENTANG SISTEM -->
     <section class="about-panel" id="tentang">

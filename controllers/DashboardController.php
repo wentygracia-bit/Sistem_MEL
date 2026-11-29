@@ -351,10 +351,9 @@ class DashboardController {
 
     public function publicView(): void {
         $projectModel = new Project();
-        $melResultModel = new MELResult();
 
-        $publicProjects = $projectModel->getAll(true);
-        $melResults = $melResultModel->getAll();
+        $publicStats    = $projectModel->getPublicSummaryStats();
+        $publicProjects = $projectModel->getPublicProjectsWithProgress();
 
         require_once __DIR__ . '/../views/public/index.php';
     }

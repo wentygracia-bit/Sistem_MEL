@@ -171,6 +171,14 @@ switch ($path) {
         (new MELResultController())->approve();
         break;
 
+    case '/mel-results/export-pdf':
+        (new MELResultController())->exportPdf();
+        break;
+
+    case '/mel-results/export-excel':
+        (new MELResultController())->exportExcel();
+        break;
+
     case '/notifications':
         (new NotificationController())->index();
         break;

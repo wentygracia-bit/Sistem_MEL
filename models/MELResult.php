@@ -8,35 +8,59 @@ class MELResult {
         $this->db = Database::getConnection();
     }
 
-    public function getAll(?string $search = null, ?string $statusFilter = null): array {
+    public function getAll(
+        ?string $search = null,
+        ?string $statusFilter = null,
+        ?int $projectId = null,
+        ?string $periode = null,
+        bool $excludeDraft = false
+    ): array {
         $where = [];
         $params = [];
 
-        if (!empty($search)) {
-            $where[] = "(a.activity_name LIKE ? OR p.project_name LIKE ? OR u.name LIKE ?)";
-            $term = '%' . trim($search) . '%';
-            $params[] = $term;
-            $params[] = $term;
-            $params[] = $term;
+        if ($excludeDraft) {
+            $where[] = "mr.status != 'Draf'";
         }
-
+        if (!empty($search)) {
+            $where[] = "(a.activity_name LIKE ? OR p.project_name LIKE ? OR p.project_code LIKE ? OR u.name LIKE ?)";
+            $term = '%' . trim($search) . '%';
+            $params[] = $term; $params[] = $term; $params[] = $term; $params[] = $term;
+        }
         if (!empty($statusFilter)) {
             $where[] = "mr.status = ?";
             $params[] = $statusFilter;
+        }
+        if (!empty($projectId)) {
+            $where[] = "p.project_id = ?";
+            $params[] = $projectId;
+        }
+        if (!empty($periode)) {
+            $where[] = "DATE_FORMAT(mr.submission_date, '%Y-%m') = ?";
+            $params[] = $periode;
         }
 
         $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
         $sql = "
-            SELECT mr.*, 
-                   a.activity_name, p.project_name, p.project_code,
+            SELECT mr.*,
+                   DATE_FORMAT(mr.submission_date, '%Y-%m') as periode_rekap,
+                   a.activity_name, p.project_id, p.project_name, p.project_code,
+                   p.start_date as project_start_date, p.end_date as project_end_date,
                    u.name as submitter_name,
+                   e.result as eval_result, e.notes as eval_notes,
                    ap.approval_id, ap.decision as approval_decision, ap.approval_date, ap.notes as approval_notes,
-                   approver.name as approver_name
+                   approver.name as approver_name,
+                   (SELECT COUNT(*) FROM indicators i2
+                    JOIN activities a2 ON i2.activity_id = a2.activity_id
+                    WHERE a2.project_id = p.project_id) as total_indicators,
+                   (SELECT GROUP_CONCAT(i2.indicator_name SEPARATOR '; ') FROM indicators i2
+                    JOIN activities a2 ON i2.activity_id = a2.activity_id
+                    WHERE a2.project_id = p.project_id) as indicator_names
             FROM mel_results mr
             JOIN activities a ON mr.activity_id = a.activity_id
             JOIN projects p ON a.project_id = p.project_id
             JOIN users u ON mr.submitted_by = u.user_id
+            LEFT JOIN evaluations e ON mr.evaluation_id = e.evaluation_id
             LEFT JOIN approvals ap ON mr.mel_result_id = ap.mel_result_id
             LEFT JOIN users approver ON ap.approved_by = approver.user_id
             {$whereClause}
@@ -44,13 +68,153 @@ class MELResult {
         ";
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+
+        // Hitung rata-rata capaian hanya dari indikator kuantitatif yang dapat dihitung (target > 0), maksimal 100%
+        foreach ($rows as &$row) {
+            $pid = (int)$row['project_id'];
+            $per = $row['periode_rekap'] ?? null;
+            $row['avg_progress'] = $this->calculateProjectAvgProgress($pid, $per);
+        }
+        return $rows;
+    }
+
+    /** Hitung persentase capaian tunggal (maksimal 100%, null jika kualitatif atau target <= 0) */
+    public static function computePercentage(?string $activityType, $targetValue, $realizationValue): ?float {
+        if (($activityType ?? 'Kuantitatif') === 'Kualitatif') {
+            return null;
+        }
+        $target = (float)($targetValue ?? 0);
+        if ($target <= 0) {
+            return null;
+        }
+        $real = (float)($realizationValue ?? 0);
+        return min(100.0, round(($real / $target) * 100, 1));
+    }
+
+    /** Hitung rata-rata capaian (%) hanya dari indikator kuantitatif dengan target > 0, maksimal 100% */
+    public function calculateProjectAvgProgress(int $projectId, ?string $periode = null): ?float {
+        $indicators = $this->getProjectIndicatorSummary($projectId, $periode);
+        $percentages = [];
+        foreach ($indicators as $ind) {
+            $pct = self::computePercentage(
+                $ind['activity_type'] ?? 'Kuantitatif',
+                $ind['target_value'] ?? 0,
+                $ind['total_realization'] ?? 0
+            );
+            if ($pct !== null) {
+                $percentages[] = $pct;
+            }
+        }
+        if (empty($percentages)) {
+            return null;
+        }
+        return min(100.0, round(array_sum($percentages) / count($percentages), 1));
+    }
+
+    /** Ambil semua kegiatan dalam proyek beserta periode timeline-nya */
+    public function getProjectActivities(int $projectId): array {
+        $stmt = $this->db->prepare("
+            SELECT a.activity_id, a.activity_name, a.location, a.activity_type, a.status,
+                   (SELECT MIN(at2.start_date) FROM activity_timelines at2 WHERE at2.activity_id = a.activity_id) as start_date,
+                   (SELECT MAX(at2.end_date) FROM activity_timelines at2 WHERE at2.activity_id = a.activity_id) as end_date
+            FROM activities a
+            WHERE a.project_id = ?
+            ORDER BY a.activity_id ASC
+        ");
+        $stmt->execute([$projectId]);
         return $stmt->fetchAll();
+    }
+
+    /** Ambil seluruh indikator proyek + realisasi aktual & evaluasi terkait (opsional filter s/d periode YYYY-MM) */
+    public function getProjectIndicatorSummary(int $projectId, ?string $periode = null): array {
+        $fuPeriodCond = $periode ? " AND DATE_FORMAT(fu.update_date, '%Y-%m') <= ?" : "";
+        $evPeriodCond = $periode ? " AND DATE_FORMAT(e2.evaluation_date, '%Y-%m') <= ?" : "";
+
+        $sql = "
+            SELECT i.indicator_id, i.activity_id, a.activity_name, i.indicator_name,
+                   i.target_value, i.unit, i.activity_type, i.target_description,
+                   COALESCE((SELECT SUM(fu.realization_value)
+                             FROM field_updates fu
+                             WHERE fu.activity_id = i.activity_id{$fuPeriodCond}), 0) as total_realization,
+                   (SELECT e2.result FROM evaluations e2
+                    WHERE e2.indicator_id = i.indicator_id{$evPeriodCond}
+                    ORDER BY e2.evaluation_id DESC LIMIT 1) as eval_result,
+                   (SELECT e2.notes FROM evaluations e2
+                    WHERE e2.indicator_id = i.indicator_id{$evPeriodCond}
+                    ORDER BY e2.evaluation_id DESC LIMIT 1) as eval_notes
+            FROM indicators i
+            JOIN activities a ON i.activity_id = a.activity_id
+            WHERE a.project_id = ?
+            ORDER BY a.activity_id ASC, i.indicator_id ASC
+        ";
+        $params = $periode ? [$periode, $periode, $periode, $projectId] : [$projectId];
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /** Ambil catatan evaluasi Project Leader untuk seluruh kegiatan di proyek */
+    public function getProjectEvaluations(int $projectId, ?string $periode = null): array {
+        $periodCond = $periode ? " AND DATE_FORMAT(e.evaluation_date, '%Y-%m') <= ?" : "";
+        $stmt = $this->db->prepare("
+            SELECT e.evaluation_id, e.evaluation_date, e.result, e.notes,
+                   a.activity_name, i.indicator_name, u.name as evaluator_name
+            FROM evaluations e
+            JOIN indicators i ON e.indicator_id = i.indicator_id
+            JOIN activities a ON i.activity_id = a.activity_id
+            JOIN users u ON e.evaluator_id = u.user_id
+            WHERE a.project_id = ?{$periodCond}
+            ORDER BY e.evaluation_date DESC, e.evaluation_id DESC
+        ");
+        $params = $periode ? [$projectId, $periode] : [$projectId];
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /** Ambil ringkasan indikator + realisasi aktual untuk satu kegiatan */
+    public function getIndicatorSummary(int $activityId): array {
+        $stmt = $this->db->prepare("
+            SELECT i.indicator_id, i.indicator_name, i.target_value, i.unit, i.activity_type, i.target_description,
+                   COALESCE(SUM(fu.realization_value), 0) as total_realization,
+                   COALESCE(AVG(fu.progress_percentage), 0) as avg_progress
+            FROM indicators i
+            LEFT JOIN field_updates fu ON fu.activity_id = i.activity_id
+            WHERE i.activity_id = ?
+            GROUP BY i.indicator_id, i.indicator_name, i.target_value, i.unit, i.activity_type, i.target_description
+            ORDER BY i.indicator_id
+        ");
+        $stmt->execute([$activityId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Ambil evaluasi terbaru pada proyek untuk membuat draf rekap proyek */
+    public function findLatestEvaluationForProject(int $projectId): ?array {
+        $stmt = $this->db->prepare("
+            SELECT e.evaluation_id, a.activity_id
+            FROM evaluations e
+            JOIN indicators i ON e.indicator_id = i.indicator_id
+            JOIN activities a ON i.activity_id = a.activity_id
+            WHERE a.project_id = ?
+            ORDER BY e.evaluation_id DESC
+            LIMIT 1
+        ");
+        $stmt->execute([$projectId]);
+        $res = $stmt->fetch();
+        return $res ?: null;
     }
 
     public function findById(int $melResultId): ?array {
         $stmt = $this->db->prepare("
-            SELECT mr.*, 
-                   a.activity_name, a.location, p.project_name, p.project_code,
+            SELECT mr.*,
+                   DATE_FORMAT(mr.submission_date, '%Y-%m') as periode_rekap,
+                   a.activity_name, a.location, p.project_id, p.project_name, p.project_code,
+                   p.start_date as project_start_date, p.end_date as project_end_date,
+                   (SELECT MIN(at2.start_date) FROM activity_timelines at2 WHERE at2.activity_id = a.activity_id) as activity_start_date,
+                   (SELECT MAX(at2.end_date) FROM activity_timelines at2 WHERE at2.activity_id = a.activity_id) as activity_end_date,
+                   (SELECT COUNT(*) FROM field_updates fu2
+                    JOIN activities a2 ON fu2.activity_id = a2.activity_id
+                    WHERE a2.project_id = p.project_id) as total_field_updates,
                    u.name as submitter_name,
                    e.result as eval_result, e.notes as eval_notes, e.evaluation_date,
                    i.indicator_name, i.target_value, i.unit,
@@ -73,7 +237,20 @@ class MELResult {
         return $res ?: null;
     }
 
-    public function createMELResult(int $activityId, int $evaluationId, int $submittedBy, string $submissionDate, string $resultSummary, string $status = 'Diajukan'): int {
+    /** Ambil daftar anggota proyek yang terlibat */
+    public function getProjectMembers(int $projectId): array {
+        $stmt = $this->db->prepare("
+            SELECT u.name, pm.member_role
+            FROM project_members pm
+            JOIN users u ON pm.user_id = u.user_id
+            WHERE pm.project_id = ?
+            ORDER BY u.name
+        ");
+        $stmt->execute([$projectId]);
+        return $stmt->fetchAll();
+    }
+
+    public function createMELResult(int $activityId, int $evaluationId, int $submittedBy, string $submissionDate, string $resultSummary, string $status = 'Draf'): int {
         $stmt = $this->db->prepare("
             INSERT INTO mel_results (activity_id, evaluation_id, submitted_by, submission_date, result_summary, status)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -87,12 +264,11 @@ class MELResult {
         return $stmt->execute([$status, $melResultId]);
     }
 
-    public function updateResultSummary(int $melResultId, string $resultSummary, string $status = 'Diajukan'): bool {
-        $stmt = $this->db->prepare("
-            UPDATE mel_results 
-            SET result_summary = ?, status = ?, submission_date = CURDATE() 
-            WHERE mel_result_id = ?
-        ");
+    public function updateResultSummary(int $melResultId, string $resultSummary, string $status = 'Diajukan', bool $updateDate = true): bool {
+        $sql = $updateDate
+            ? "UPDATE mel_results SET result_summary = ?, status = ?, submission_date = CURDATE() WHERE mel_result_id = ?"
+            : "UPDATE mel_results SET result_summary = ?, status = ? WHERE mel_result_id = ?";
+        $stmt = $this->db->prepare($sql);
         return $stmt->execute([$resultSummary, $status, $melResultId]);
     }
 
@@ -115,7 +291,7 @@ class MELResult {
 
     public function getRecentWithApproval(int $limit = 5): array {
         $stmt = $this->db->prepare("
-            SELECT mr.*, 
+            SELECT mr.*,
                    a.activity_name, p.project_name, p.project_code,
                    u.name as submitter_name,
                    ap.approval_id, ap.decision as approval_decision, ap.approval_date, ap.notes as approval_notes,
@@ -144,7 +320,7 @@ class MELResult {
 
     public function getPendingApproval(int $limit = 10): array {
         $stmt = $this->db->prepare("
-            SELECT mr.*, 
+            SELECT mr.*,
                    a.activity_name, p.project_name, p.project_code,
                    u.name as submitter_name
             FROM mel_results mr
@@ -160,4 +336,3 @@ class MELResult {
         return $stmt->fetchAll();
     }
 }
-

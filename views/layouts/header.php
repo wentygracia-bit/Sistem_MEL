@@ -85,9 +85,9 @@ $activeMenu = $activeMenu ?? 'dashboard';
                         <i class="fa-solid fa-clipboard-check"></i>
                         <span class="nav-text">Laporan Lapangan</span>
                     </a>
-                    <a href="<?= BASE_URL ?>/mel-results" class="nav-link <?= $activeMenu === 'mel-results' ? 'active' : '' ?>" title="Hasil MEL">
-                        <i class="fa-solid fa-stamp"></i>
-                        <span class="nav-text">Hasil MEL</span>
+                    <a href="<?= BASE_URL ?>/mel-results" class="nav-link <?= $activeMenu === 'mel-results' ? 'active' : '' ?>" title="Rekap MEL">
+                        <i class="fa-solid fa-chart-bar"></i>
+                        <span class="nav-text">Rekap MEL</span>
                     </a>
                     <a href="<?= BASE_URL ?>/notifications" class="nav-link <?= $activeMenu === 'notifications' ? 'active' : '' ?>" title="Notifikasi">
                         <i class="fa-solid fa-bell"></i>
@@ -148,9 +148,9 @@ $activeMenu = $activeMenu ?? 'dashboard';
                         <i class="fa-solid fa-chart-line"></i>
                         <span class="nav-text">Ringkasan Capaian</span>
                     </a>
-                    <a href="<?= BASE_URL ?>/mel-results" class="nav-link <?= $activeMenu === 'mel-results' ? 'active' : '' ?>" title="Verifikasi MEL">
-                        <i class="fa-solid fa-stamp"></i>
-                        <span class="nav-text">Verifikasi MEL</span>
+                    <a href="<?= BASE_URL ?>/mel-results" class="nav-link <?= $activeMenu === 'mel-results' ? 'active' : '' ?>" title="Rekap MEL">
+                        <i class="fa-solid fa-chart-bar"></i>
+                        <span class="nav-text">Rekap MEL</span>
                     </a>
                     <a href="<?= BASE_URL ?>/notifications" class="nav-link <?= $activeMenu === 'notifications' ? 'active' : '' ?>" title="Notifikasi">
                         <i class="fa-solid fa-bell"></i>

@@ -1,274 +1,368 @@
 <?php
 require_once __DIR__ . '/../layouts/header.php';
+$isStaff    = ((int)$currentUser['role_id'] === 2);
+$isDirector = ((int)$currentUser['role_id'] === 4);
+$canEdit    = $isStaff && in_array($result['status'], ['Draf', 'Direvisi', 'Ditolak'], true);
+
+$rawSummary = $result['result_summary'] ?? '';
+$parsedCapaian = $parsedKendala = $parsedStrategi = $parsedTindakLanjut = '';
+if (preg_match('/Capaian:\s*(.*?)(?=\n\s*Kendala:|$)/is', $rawSummary, $m)) $parsedCapaian = trim($m[1]);
+if (preg_match('/Kendala:\s*(.*?)(?=\n\s*Strategi:|$)/is', $rawSummary, $m)) $parsedKendala = trim($m[1]);
+if (preg_match('/Strategi:\s*(.*?)(?=\n\s*Tindak Lanjut:|$)/is', $rawSummary, $m)) $parsedStrategi = trim($m[1]);
+if (preg_match('/Tindak Lanjut:\s*(.*)/is', $rawSummary, $m)) $parsedTindakLanjut = trim($m[1]);
+if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && $parsedTindakLanjut === '') {
+    $parsedCapaian = $rawSummary;
+}
 ?>
 
-<div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+<div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
     <a href="<?= BASE_URL ?>/mel-results" class="btn btn-secondary btn-sm">
-        <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Hasil MEL
+        <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Rekap MEL
     </a>
-    <div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
         <?php if ($result['status'] === 'Disetujui'): ?>
-            <span class="badge badge-success"><i class="fa-solid fa-stamp"></i> Resmi Disahkan Direktur</span>
-        <?php elseif ($result['status'] === 'Direvisi' || $result['status'] === 'Ditolak'): ?>
-            <span class="badge badge-danger" style="background: #fff1f2; color: #b91c1c; border: 1px solid #fecdd3;"><i class="fa-solid fa-rotate-left"></i> Keputusan: Direvisi</span>
+            <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Disetujui</span>
+        <?php elseif (in_array($result['status'], ['Direvisi', 'Ditolak'], true)): ?>
+            <span class="badge badge-danger" style="background: #fff1f2; color: #b91c1c; border: 1px solid #fecdd3;"><i class="fa-solid fa-rotate-left"></i> Perlu Revisi</span>
+        <?php elseif ($result['status'] === 'Draf'): ?>
+            <span class="badge" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;"><i class="fa-solid fa-file-pen"></i> Draf</span>
         <?php else: ?>
-            <span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Menunggu Keputusan Direktur</span>
+            <span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Menunggu Persetujuan</span>
+        <?php endif; ?>
+
+        <?php if ($isStaff || $isDirector): ?>
+            <a href="<?= BASE_URL ?>/mel-results/export-pdf?id=<?= $result['mel_result_id'] ?>" target="_blank" class="btn btn-secondary btn-sm" title="Cetak / Unduh PDF">
+                <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> PDF
+            </a>
+            <a href="<?= BASE_URL ?>/mel-results/export-excel?id=<?= $result['mel_result_id'] ?>" class="btn btn-secondary btn-sm" title="Export Excel">
+                <i class="fa-solid fa-file-excel" style="color: #15803d;"></i> Excel
+            </a>
         <?php endif; ?>
     </div>
 </div>
 
-<div class="grid-cols-2">
-    <!-- Dokumen Hasil MEL -->
-    <div class="card">
-        <div class="card-header">
-            <h2 class="card-title"><i class="fa-solid fa-file-contract" style="color: var(--primary-dark);"></i> Dokumen Hasil MEL</h2>
+<?php if ($isStaff && in_array($result['status'], ['Direvisi', 'Ditolak'], true) && !empty($result['approval_notes'])): ?>
+    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-left: 4px solid #dc2626; border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 16px;">
+        <div style="font-size: 0.84rem; font-weight: 700; color: #991b1b; margin-bottom: 4px;">
+            <i class="fa-solid fa-circle-exclamation"></i> Catatan Revisi dari Direktur (<?= htmlspecialchars($result['approver_name'] ?? 'Direktur') ?> — <?= date('d M Y', strtotime($result['approval_date'])) ?>):
         </div>
-
-        <div style="margin-bottom: 14px;">
-            <div style="font-size: 0.8rem; color: var(--text-muted);">Program / Proyek</div>
-            <div style="font-weight: 700; font-size: 1.1rem; color: #0f172a;"><?= htmlspecialchars($result['project_name']) ?></div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace;"><?= htmlspecialchars($result['project_code']) ?></div>
-        </div>
-
-        <div style="margin-bottom: 14px;">
-            <div style="font-size: 0.8rem; color: var(--text-muted);">Nama Kegiatan</div>
-            <div style="font-weight: 700; font-size: 1.05rem; color: #1e330c;"><?= htmlspecialchars($result['activity_name']) ?></div>
-            <?php if ($result['location']): ?>
-                <div style="font-size: 0.8rem; color: var(--text-muted);"><i class="fa-solid fa-location-dot"></i> <?= htmlspecialchars($result['location']) ?></div>
-            <?php endif; ?>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
-            <div>
-                <div style="font-size: 0.8rem; color: var(--text-muted);">Penyusun Dokumen (Staf MEL)</div>
-                <div style="font-weight: 600;"><?= htmlspecialchars($result['submitter_name']) ?></div>
-            </div>
-            <div>
-                <div style="font-size: 0.8rem; color: var(--text-muted);">Tanggal Diajukan</div>
-                <div style="font-weight: 600;"><?= date('d F Y', strtotime($result['submission_date'])) ?></div>
-            </div>
-        </div>
-
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
-            <div style="font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 6px;">Ringkasan Hasil Evaluasi Capaian:</div>
-            <div style="font-size: 0.95rem; color: #1e293b; line-height: 1.6;">
-                <?= nl2br(htmlspecialchars($result['result_summary'])) ?>
-            </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; margin-bottom: 16px;">
-            <div>
-                <div style="font-size: 0.78rem; color: var(--text-muted);">Target KPI Indikator:</div>
-                <div style="font-weight: 700;"><?= number_format($result['target_value'] ?? 0, 0, ',', '.') ?> <?= htmlspecialchars($result['unit'] ?? '') ?></div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);"><?= htmlspecialchars($result['indicator_name'] ?? '') ?></div>
-            </div>
-            <div>
-                <div style="font-size: 0.78rem; color: var(--text-muted);">Realisasi Lapangan:</div>
-                <div style="font-weight: 700; color: #2e4a16; font-size: 1.1rem;"><?= number_format($result['realization_value'] ?? 0, 0, ',', '.') ?> <?= htmlspecialchars($result['unit'] ?? '') ?></div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Progres Fisik: <?= $result['progress_percentage'] ?? 0 ?>%</div>
-            </div>
-        </div>
-
-        <?php 
-        $evCatMel = FileHelper::categorizeFiles($result['evidence_file']);
-        if ($evCatMel['total'] > 0): 
-        ?>
-            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-color);">
-                <div style="font-size: 0.8rem; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
-                    <i class="fa-solid fa-paperclip" style="color: var(--primary-dark);"></i> Berkas Bukti & Dokumen Terlampir (<?= $evCatMel['total'] ?>):
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <?php foreach ($evCatMel['all'] as $ef): ?>
-                        <a href="<?= BASE_URL ?>/public/uploads/<?= htmlspecialchars($ef) ?>" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 8px;">
-                            <i class="<?= FileHelper::getIcon($ef) ?>" style="color: <?= FileHelper::getColor($ef) ?>;"></i> <?= htmlspecialchars($ef) ?>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        <?php endif; ?>
+        <div style="font-size: 0.88rem; color: #1e293b;"><?= nl2br(htmlspecialchars($result['approval_notes'])) ?></div>
     </div>
+<?php elseif ($isStaff && $result['status'] === 'Disetujui' && !empty($result['approval_date'])): ?>
+    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #16a34a; border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px; font-size: 0.86rem; color: #166534;">
+        <i class="fa-solid fa-stamp"></i> Rekap ini telah <strong>Disetujui</strong> oleh <?= htmlspecialchars($result['approver_name'] ?? 'Direktur') ?> pada <?= date('d F Y', strtotime($result['approval_date'])) ?>.
+    </div>
+<?php endif; ?>
 
-    <!-- Director Approval Section (PRD 3.4, 4.6 & 5.5) -->
+<div class="<?= $isDirector ? 'grid-cols-2' : '' ?>">
+    <!-- Konten Utama Rekap -->
     <div>
-        <div class="card" style="border: 2px solid <?= $result['status'] === 'Disetujui' ? 'var(--primary)' : 'var(--border-color)' ?>;">
+        <!-- BAGIAN A: HASIL REKAP OTOMATIS -->
+        <div class="card" style="margin-bottom: 18px;">
             <div class="card-header">
-                <h2 class="card-title"><i class="fa-solid fa-signature" style="color: var(--primary-dark);"></i> Pengesahan & Keputusan Direksi</h2>
+                <h2 class="card-title"><i class="fa-solid fa-database" style="color: var(--primary-dark);"></i> A. Hasil Rekap Otomatis</h2>
             </div>
 
-            <?php if (!empty($result['approval_decision'])): ?>
-                <!-- Sudah ada keputusan -->
-                <div style="background: <?= $result['approval_decision'] === 'Disetujui' ? '#f4faeb' : '#fff1f2' ?>; border: 1px solid <?= $result['approval_decision'] === 'Disetujui' ? '#b5ce88' : '#fecdd3' ?>; border-radius: var(--radius-sm); padding: 18px; margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <span class="badge <?= $result['approval_decision'] === 'Disetujui' ? 'badge-success' : 'badge-danger' ?>" style="font-size: 0.9rem; padding: 6px 14px;">
-                            <i class="fa-solid fa-stamp"></i> Keputusan: <?= htmlspecialchars($result['approval_decision']) ?>
-                        </span>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">
-                            <?= date('d F Y', strtotime($result['approval_date'])) ?>
-                        </span>
+            <!-- Informasi Proyek & Periode -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--border-color); margin-bottom: 14px;">
+                <div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted);">Proyek</div>
+                    <div style="font-weight: 700; color: #0f172a;"><?= htmlspecialchars($result['project_name']) ?></div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;"><?= htmlspecialchars($result['project_code']) ?></div>
+                </div>
+                <div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted);">Periode Proyek</div>
+                    <div style="font-weight: 600; color: #1e293b;">
+                        <?php if (!empty($result['project_start_date']) || !empty($result['project_end_date'])): ?>
+                            <?= !empty($result['project_start_date']) ? date('d M Y', strtotime($result['project_start_date'])) : '-' ?>
+                            s/d
+                            <?= !empty($result['project_end_date']) ? date('d M Y', strtotime($result['project_end_date'])) : '-' ?>
+                        <?php else: ?>
+                            -
+                        <?php endif; ?>
                     </div>
+                </div>
+                <div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted);">Periode Rekap & Tanggal Dibuat</div>
+                    <div style="font-weight: 600; color: #1e293b;">Periode: <?= htmlspecialchars($result['periode_rekap'] ?? '-') ?></div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Dibuat: <?= date('d F Y', strtotime($result['submission_date'])) ?> oleh <?= htmlspecialchars($result['submitter_name']) ?></div>
+                </div>
+            </div>
 
-                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">Disahkan oleh:</div>
-                    <div style="font-weight: 700; font-size: 1rem; color: #0f172a; margin-bottom: 12px;">
-                        <?= htmlspecialchars($result['approver_name']) ?> (Direktur)
+            <!-- Anggota Terlibat -->
+            <div style="padding-bottom: 14px; border-bottom: 1px dashed var(--border-color); margin-bottom: 14px;">
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">Anggota yang Terlibat</div>
+                <?php if (!empty($members)): ?>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        <?php foreach ($members as $m): ?>
+                            <span class="badge badge-info" style="font-weight: 500;">
+                                <?= htmlspecialchars($m['name']) ?><?= !empty($m['member_role']) ? ' (' . htmlspecialchars($m['member_role']) . ')' : '' ?>
+                            </span>
+                        <?php endforeach; ?>
                     </div>
+                <?php else: ?>
+                    <span style="font-size: 0.82rem; color: var(--text-muted);">Tidak ada data anggota proyek.</span>
+                <?php endif; ?>
+            </div>
 
-                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">Catatan / Arahan Direktur:</div>
-                    <div style="font-size: 0.95rem; color: #1e293b; background: #ffffff; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
-                        <?= nl2br(htmlspecialchars($result['approval_notes'] ?? 'Tidak ada catatan tambahan.')) ?>
+            <!-- Daftar Kegiatan & Periode -->
+            <div style="padding-bottom: 14px; border-bottom: 1px dashed var(--border-color); margin-bottom: 14px;">
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Kegiatan Proyek</div>
+                <?php if (!empty($activities)): ?>
+                    <div style="overflow-x: auto;">
+                        <table class="table" style="font-size: 0.82rem; margin-bottom: 0;">
+                            <thead>
+                                <tr>
+                                    <th>Nama Kegiatan</th>
+                                    <th>Periode Kegiatan</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($activities as $act): ?>
+                                    <tr>
+                                        <td><strong><?= htmlspecialchars($act['activity_name']) ?></strong></td>
+                                        <td>
+                                            <?php if (!empty($act['start_date']) || !empty($act['end_date'])): ?>
+                                                <?= !empty($act['start_date']) ? date('d M Y', strtotime($act['start_date'])) : '-' ?>
+                                                s/d
+                                                <?= !empty($act['end_date']) ? date('d M Y', strtotime($act['end_date'])) : '-' ?>
+                                            <?php else: ?>
+                                                -
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><span class="badge badge-info"><?= htmlspecialchars($act['status'] ?? '-') ?></span></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
                     </div>
+                <?php else: ?>
+                    <p style="color: var(--text-muted); font-size: 0.82rem;">Belum ada kegiatan tercatat.</p>
+                <?php endif; ?>
+            </div>
 
-                    <?php if ($currentUser['role_id'] == 2 && ($result['status'] === 'Direvisi' || $result['status'] === 'Ditolak')): ?>
-                        <div style="margin-top: 14px; text-align: right;">
-                            <button type="button" onclick="toggleModal('modalResubmitMEL')" class="btn btn-primary" style="background: #b45309; border-color: #b45309; color: #fff; width: 100%;">
-                                <i class="fa-solid fa-pen-to-square"></i> Ajukan Ulang
-                            </button>
-                        </div>
+            <!-- Capaian Indikator -->
+            <div style="padding-bottom: 14px; border-bottom: 1px dashed var(--border-color); margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                    <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Capaian Indikator Aktual</span>
+                    <?php if ($avgProgress !== null): ?>
+                        <span class="badge badge-success">Rata-rata Capaian Terukur: <?= $avgProgress ?>%</span>
                     <?php endif; ?>
                 </div>
-            <?php else: ?>
-                <div style="padding: 16px; background: #fefce8; border: 1px solid #fef08a; border-radius: var(--radius-sm); margin-bottom: 20px;">
-                    <i class="fa-solid fa-triangle-exclamation" style="color: #ca8a04;"></i>
-                    <span style="font-size: 0.88rem; color: #854d0e; font-weight: 500;">
-                        Dokumen ini sedang menunggu keputusan dan tanda tangan pengesahan dari Direktur.
-                    </span>
-                </div>
-            <?php endif; ?>
+                <?php if (!empty($indicators)): ?>
+                    <div style="overflow-x: auto;">
+                        <table class="table" style="font-size: 0.82rem; margin-bottom: 0;">
+                            <thead>
+                                <tr>
+                                    <th>Indikator & Jenis</th>
+                                    <th style="text-align: center;">Target</th>
+                                    <th style="text-align: center;">Realisasi</th>
+                                    <th style="text-align: center;">Persentase Capaian</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($indicators as $ind):
+                                    $isQual    = ($ind['activity_type'] ?? 'Kuantitatif') === 'Kualitatif';
+                                    $targetVal = (float)($ind['target_value'] ?? 0);
+                                    $realVal   = (float)($ind['total_realization'] ?? 0);
+                                    $unit      = htmlspecialchars($ind['unit'] ?? '');
+                                    $pct       = MELResult::computePercentage($ind['activity_type'] ?? 'Kuantitatif', $targetVal, $realVal);
+                                ?>
+                                    <tr>
+                                        <td>
+                                            <div style="font-weight: 600; color: #1e293b;"><?= htmlspecialchars($ind['indicator_name']) ?></div>
+                                            <div style="font-size: 0.72rem; color: var(--text-muted);">
+                                                <?= htmlspecialchars($ind['activity_name']) ?> &bull; <strong><?= htmlspecialchars($ind['activity_type'] ?? 'Kuantitatif') ?></strong>
+                                            </div>
+                                        </td>
+                                        <td style="text-align: center; font-weight: 600;">
+                                            <?php if ($isQual): ?>
+                                                <span style="font-size: 0.75rem; color: #b45309;"><?= htmlspecialchars($ind['target_description'] ?: 'Kualitatif') ?></span>
+                                            <?php elseif ($targetVal > 0): ?>
+                                                <?= number_format($targetVal, 0, ',', '.') ?> <span style="font-size: 0.72rem; color: var(--text-muted);"><?= $unit ?></span>
+                                            <?php else: ?>
+                                                <span style="color: var(--text-muted);">-</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td style="text-align: center; font-weight: 700; color: #2e4a16;">
+                                            <?php if ($isQual): ?>
+                                                <span style="font-size: 0.75rem; color: #64748b;"><?= htmlspecialchars($ind['eval_result'] ?? '-') ?></span>
+                                            <?php else: ?>
+                                                <?= number_format($realVal, 0, ',', '.') ?> <span style="font-size: 0.72rem; color: var(--text-muted);"><?= $unit ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <?php if ($pct !== null):
+                                                $color = $pct >= 80 ? '#16a34a' : ($pct >= 50 ? '#b45309' : '#dc2626');
+                                            ?>
+                                                <div style="font-weight: 700; color: <?= $color ?>;"><?= $pct ?>%</div>
+                                                <div style="background: #f1f5f9; border-radius: 4px; height: 5px; margin-top: 3px; overflow: hidden;">
+                                                    <div style="background: <?= $color ?>; width: <?= min(100, $pct) ?>%; height: 100%;"></div>
+                                                </div>
+                                            <?php else: ?>
+                                                <span style="font-size: 0.75rem; color: #475569;"><?= htmlspecialchars($ind['eval_result'] ?: ($ind['eval_notes'] ?: '-')) ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php else: ?>
+                    <p style="color: var(--text-muted); font-size: 0.82rem;">Belum ada data indikator.</p>
+                <?php endif; ?>
+            </div>
 
-            <?php if ($currentUser['role_id'] == 4): // Form khusus Direktur ?>
-                <div style="margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--border-color);">
-                    <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px;">Tindakan Pengesahan (Khusus Direktur):</h3>
-                    
-                    <form action="<?= BASE_URL ?>/mel-results/approve" method="POST">
-                        <input type="hidden" name="mel_result_id" value="<?= $result['mel_result_id'] ?>">
-                        
-                        <div class="form-group">
-                            <label class="form-label">Keputusan Direktur *</label>
-                            <select name="decision" class="form-control" required>
-                                <option value="Disetujui" <?= in_array($result['approval_decision'] ?? '', ['Disetujui', 'disetujui']) ? 'selected' : '' ?>>Disetujui</option>
-                                <option value="Direvisi" <?= in_array($result['approval_decision'] ?? '', ['Direvisi', 'Ditolak', 'direvisi', 'ditolak']) ? 'selected' : '' ?>>Direvisi</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label">Catatan Arahan Direksi *</label>
-                            <textarea name="notes" class="form-control" rows="3" required></textarea>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary" style="width: 100%;">
-                            <i class="fa-solid fa-stamp"></i> Simpan Keputusan Direksi
-                        </button>
-                    </form>
-                </div>
-            <?php endif; ?>
-        </div>
-    </div>
-</div>
-
-<?php if ($currentUser['role_id'] == 2 && ($result['status'] === 'Direvisi' || $result['status'] === 'Ditolak')): 
-    // Parse result_summary jika berformat Capaian / Kendala / Strategi / Tindak Lanjut
-    $rawSummary = $result['result_summary'] ?? '';
-    $parsedCapaian = '';
-    $parsedKendala = '';
-    $parsedStrategi = '';
-    $parsedTindakLanjut = '';
-
-    if (preg_match('/Capaian:\s*(.*?)(?=\n\s*Kendala:|$)/is', $rawSummary, $m)) {
-        $parsedCapaian = trim($m[1]);
-    }
-    if (preg_match('/Kendala:\s*(.*?)(?=\n\s*Strategi:|$)/is', $rawSummary, $m)) {
-        $parsedKendala = trim($m[1]);
-    }
-    if (preg_match('/Strategi:\s*(.*?)(?=\n\s*Tindak Lanjut:|$)/is', $rawSummary, $m)) {
-        $parsedStrategi = trim($m[1]);
-    }
-    if (preg_match('/Tindak Lanjut:\s*(.*)/is', $rawSummary, $m)) {
-        $parsedTindakLanjut = trim($m[1]);
-    }
-
-    // Jika format narasi bebas / belum terbagi 4 bagian, masukkan ke capaian sebagai default
-    if (empty($parsedCapaian) && empty($parsedKendala) && empty($parsedStrategi) && empty($parsedTindakLanjut)) {
-        $parsedCapaian = $rawSummary;
-    }
-?>
-<!-- Modal Edit & Ajukan Ulang Hasil MEL -->
-<div id="modalResubmitMEL" class="modal" style="display: none;">
-    <div class="modal-content" style="max-width: 80%; width: 80%; max-height: 90vh; overflow-y: auto;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <!-- Catatan Evaluasi Project Leader -->
             <div>
-                <h3 style="font-size: 1.15rem; font-weight: 700; color: #1e330c;">
-                    <i class="fa-solid fa-pen-to-square"></i> Perbaiki Dokumen & Ajukan Ulang Hasil MEL
-                </h3>
-                <span style="font-size: 0.85rem; color: var(--text-muted);">
-                    Kegiatan: <?= htmlspecialchars($result['activity_name']) ?>
-                </span>
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Catatan Evaluasi Project Leader</div>
+                <?php if (!empty($evaluations)): ?>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <?php foreach ($evaluations as $ev): ?>
+                            <div style="padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                                    <strong style="font-size: 0.82rem; color: #0f172a;"><?= htmlspecialchars($ev['activity_name']) ?> — <?= htmlspecialchars($ev['indicator_name']) ?></strong>
+                                    <span class="badge badge-info"><?= htmlspecialchars($ev['result'] ?? '-') ?></span>
+                                </div>
+                                <div style="font-size: 0.82rem; color: #334155;"><?= nl2br(htmlspecialchars($ev['notes'] ?? '-')) ?></div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">
+                                    <?= htmlspecialchars($ev['evaluator_name']) ?> &bull; <?= date('d M Y', strtotime($ev['evaluation_date'])) ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <span style="font-size: 0.82rem; color: var(--text-muted);">Belum ada catatan evaluasi dari Project Leader.</span>
+                <?php endif; ?>
             </div>
-            <button onclick="toggleModal('modalResubmitMEL')" style="background: none; border: none; font-size: 1.2rem; cursor: pointer;">&times;</button>
         </div>
 
-        <!-- Info Arahan Direktur -->
-        <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px;">
-            <div style="font-size: 0.82rem; font-weight: 700; color: #991b1b; margin-bottom: 4px;">
-                <i class="fa-solid fa-circle-exclamation"></i> Catatan & Arahan Revisi dari Direktur:
+        <!-- BAGIAN B: RINGKASAN DAN TINDAK LANJUT -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-file-lines" style="color: var(--primary-dark);"></i> B. Ringkasan dan Tindak Lanjut</h2>
             </div>
-            <div style="font-size: 0.88rem; color: #1e293b;">
-                <?= nl2br(htmlspecialchars($result['approval_notes'] ?? 'Silakan lakukan penyesuaian pada dokumen MEL.')) ?>
-            </div>
+
+            <?php if ($canEdit): ?>
+                <form action="<?= BASE_URL ?>/mel-results/resubmit" method="POST">
+                    <input type="hidden" name="mel_result_id" value="<?= $result['mel_result_id'] ?>">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                        <div class="form-group">
+                            <label class="form-label">Ringkasan Capaian Indikator</label>
+                            <textarea name="summary_capaian" class="form-control" rows="4" required><?= htmlspecialchars($parsedCapaian) ?></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Kendala Pelaksanaan</label>
+                            <textarea name="summary_kendala" class="form-control" rows="4" placeholder="Catat kendala pelaksanaan jika ada..."><?= htmlspecialchars($parsedKendala) ?></textarea>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                        <div class="form-group">
+                            <label class="form-label">Strategi atau Pembelajaran</label>
+                            <textarea name="summary_strategi" class="form-control" rows="3" placeholder="Strategi atau pembelajaran yang diperoleh..."><?= htmlspecialchars($parsedStrategi) ?></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Usulan Tindak Lanjut</label>
+                            <textarea name="summary_tindak_lanjut" class="form-control" rows="3" placeholder="Rekomendasi tindak lanjut..."><?= htmlspecialchars($parsedTindakLanjut) ?></textarea>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+                        <?php if ($result['status'] === 'Draf'): ?>
+                            <button type="submit" name="action_type" value="save_draft" class="btn btn-secondary">
+                                <i class="fa-solid fa-floppy-disk"></i> Simpan Draf
+                            </button>
+                        <?php endif; ?>
+                        <button type="submit" name="action_type" value="send_to_director" class="btn btn-primary">
+                            <i class="fa-solid fa-paper-plane"></i> <?= $result['status'] === 'Draf' ? 'Kirim ke Direktur' : 'Kirim Ulang ke Direktur' ?>
+                        </button>
+                    </div>
+                </form>
+            <?php else: ?>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+                    <?php foreach ([['Ringkasan Capaian Indikator', $parsedCapaian, '#2e4a16', '#f4faeb'], ['Kendala Pelaksanaan', $parsedKendala, '#b45309', '#fffbeb'], ['Strategi atau Pembelajaran', $parsedStrategi, '#1d4ed8', '#eff6ff'], ['Usulan Tindak Lanjut', $parsedTindakLanjut, '#6b21a8', '#faf5ff']] as [$label, $val, $hcol, $bg]): ?>
+                        <div style="background: <?= $bg ?>; border-radius: var(--radius-sm); padding: 12px; border-left: 3px solid <?= $hcol ?>;">
+                            <div style="font-size: 0.75rem; font-weight: 700; color: <?= $hcol ?>; margin-bottom: 5px;"><?= $label ?></div>
+                            <div style="font-size: 0.85rem; color: #334155; line-height: 1.5;"><?= nl2br(htmlspecialchars($val !== '' ? $val : '—')) ?></div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
-
-        <form action="<?= BASE_URL ?>/mel-results/resubmit" method="POST">
-            <input type="hidden" name="mel_result_id" value="<?= $result['mel_result_id'] ?>">
-
-            <!-- Baris 1: Capaian Indikator (Kiri) & Kendala (Kanan) -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px;">
-                <div class="form-group">
-                    <label class="form-label">Ringkasan Capaian Indikator *</label>
-                    <textarea name="summary_capaian" class="form-control" rows="4" required><?= htmlspecialchars($parsedCapaian) ?></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Kendala di Lapangan *</label>
-                    <textarea name="summary_kendala" class="form-control" rows="4" required><?= htmlspecialchars($parsedKendala) ?></textarea>
-                </div>
-            </div>
-
-            <!-- Baris 2: Strategi Keberhasilan (Kiri) & Usulan Tindak Lanjut (Kanan) -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px;">
-                <div class="form-group">
-                    <label class="form-label">Strategi Keberhasilan / Solusi *</label>
-                    <textarea name="summary_strategi" class="form-control" rows="4" required><?= htmlspecialchars($parsedStrategi) ?></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Usulan Tindak Lanjut *</label>
-                    <textarea name="summary_tindak_lanjut" class="form-control" rows="4" required><?= htmlspecialchars($parsedTindakLanjut) ?></textarea>
-                </div>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-                <button type="button" onclick="toggleModal('modalResubmitMEL')" class="btn btn-secondary">Batal</button>
-                <button type="submit" class="btn btn-primary" style="background: #b45309; border-color: #b45309;">
-                    <i class="fa-solid fa-paper-plane"></i> Kirim Ulang ke Direktur
-                </button>
-            </div>
-        </form>
     </div>
+
+    <?php if ($isDirector): ?>
+        <!-- Kolom Kanan Khusus Direktur: Pengesahan Direktur -->
+        <div>
+            <div class="card" style="border: 2px solid <?= $result['status'] === 'Disetujui' ? 'var(--primary)' : 'var(--border-color)' ?>;">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fa-solid fa-signature" style="color: var(--primary-dark);"></i> Pengesahan Direktur</h2>
+                </div>
+
+                <?php if (!empty($result['approval_decision'])): ?>
+                    <div style="background: <?= $result['approval_decision'] === 'Disetujui' ? '#f4faeb' : '#fff1f2' ?>; border: 1px solid <?= $result['approval_decision'] === 'Disetujui' ? '#b5ce88' : '#fecdd3' ?>; border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <span class="badge <?= $result['approval_decision'] === 'Disetujui' ? 'badge-success' : 'badge-danger' ?>" style="font-size: 0.88rem; padding: 5px 12px;">
+                                <i class="fa-solid fa-stamp"></i> <?= htmlspecialchars($result['approval_decision'] === 'Direvisi' ? 'Perlu Revisi' : $result['approval_decision']) ?>
+                            </span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);"><?= date('d F Y', strtotime($result['approval_date'])) ?></span>
+                        </div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);">Oleh: <strong><?= htmlspecialchars($result['approver_name']) ?></strong> (Direktur)</div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; margin-bottom: 4px;">Catatan Direktur:</div>
+                        <div style="background: #fff; padding: 10px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 0.88rem; color: #1e293b;">
+                            <?= nl2br(htmlspecialchars($result['approval_notes'] ?: 'Tidak ada catatan.')) ?>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <div style="padding: 14px; background: #fefce8; border: 1px solid #fef08a; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.86rem; color: #854d0e;">
+                        <i class="fa-solid fa-clock" style="color: #ca8a04;"></i> Rekap ini menunggu pemeriksaan dan keputusan Direktur.
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($result['status'] !== 'Disetujui'): ?>
+                    <div style="margin-top: 10px; padding-top: 16px; border-top: 1px dashed var(--border-color);">
+                        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px;"><i class="fa-solid fa-pen-nib"></i> Keputusan Direktur</h3>
+                        <form action="<?= BASE_URL ?>/mel-results/approve" method="POST" id="directorDecisionForm">
+                            <input type="hidden" name="mel_result_id" value="<?= $result['mel_result_id'] ?>">
+                            <input type="hidden" name="decision" id="directorDecisionInput" value="Disetujui">
+
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label class="form-label">Catatan Direktur <span id="notesRequiredMark" style="color: #dc2626; display: none;">* (Wajib untuk revisi)</span></label>
+                                <textarea name="notes" id="directorNotesInput" class="form-control" rows="4" placeholder="Tulis catatan pengesahan atau arahan perbaikan jika meminta revisi..."></textarea>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <button type="submit" onclick="return submitDirectorDecision('Disetujui')" class="btn btn-primary" style="background: #16a34a; border-color: #16a34a;">
+                                    <i class="fa-solid fa-check"></i> Setujui
+                                </button>
+                                <button type="submit" onclick="return submitDirectorDecision('Direvisi')" class="btn btn-secondary" style="background: #fff1f2; color: #b91c1c; border-color: #fecdd3;">
+                                    <i class="fa-solid fa-rotate-left"></i> Minta Revisi
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <script>
+                    function submitDirectorDecision(decision) {
+                        document.getElementById('directorDecisionInput').value = decision;
+                        const notesEl = document.getElementById('directorNotesInput');
+                        const markEl  = document.getElementById('notesRequiredMark');
+                        if (decision === 'Direvisi') {
+                            markEl.style.display = 'inline';
+                            if (!notesEl.value.trim()) {
+                                alert('Catatan perbaikan wajib diisi jika meminta revisi.');
+                                notesEl.focus();
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                    </script>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endif; ?>
 </div>
-
-<script>
-function toggleModal(modalId) {
-    const modal = document.getElementById(modalId);
-    if (!modal) return;
-    modal.style.display = (modal.style.display === 'none' || modal.style.display === '') ? 'flex' : 'none';
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'edit') {
-        toggleModal('modalResubmitMEL');
-    }
-});
-</script>
-<?php endif; ?>
 
 <?php
 require_once __DIR__ . '/../layouts/footer.php';

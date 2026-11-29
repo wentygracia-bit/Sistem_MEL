@@ -37,12 +37,12 @@ $offsetPerencanaan = -($lenBerjalan + $lenSelesai);
             Selamat datang kembali, <?= htmlspecialchars($currentUser['name'] ?? 'Direktur') ?>!
         </h1>
         <p style="font-size: 0.88rem; color: #475569; margin: 0;">
-            Ringkasan capaian proyek organisasi dan antrean pengesahan hasil MEL.
+            Ringkasan capaian proyek organisasi dan antrean rekap MEL yang menunggu verifikasi.
         </p>
     </div>
     <div class="banner-actions" style="display: flex; gap: 10px;">
         <a href="<?= BASE_URL ?>/mel-results" class="btn btn-secondary btn-sm">
-            <i class="fa-solid fa-stamp"></i> Verifikasi MEL
+            <i class="fa-solid fa-chart-bar"></i> Rekap MEL
         </a>
         <a href="<?= BASE_URL ?>/evaluations" class="btn btn-primary btn-sm">
             <i class="fa-solid fa-chart-line"></i> Ringkasan Capaian
@@ -64,35 +64,35 @@ $offsetPerencanaan = -($lenBerjalan + $lenSelesai);
         </div>
     </div>
 
-    <!-- Kartu 2: Hasil MEL Menunggu Pengesahan -->
+    <!-- Kartu 2: Rekap MEL Menunggu Verifikasi -->
     <div class="stat-card" style="border-left: 6px solid #eab308;">
         <div class="stat-icon" style="background-color: #fefce8; color: #a16207;">
-            <i class="fa-solid fa-file-signature"></i>
+            <i class="fa-solid fa-chart-bar"></i>
         </div>
         <div>
             <div class="stat-value" style="color: <?= $pendingMelCount > 0 ? '#a16207' : '#0f172a' ?>;">
                 <?= number_format($pendingMelCount, 0, ',', '.') ?>
             </div>
-            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Hasil MEL Menunggu Pengesahan</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Butuh Keputusan Direksi</div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Rekap MEL Menunggu Verifikasi</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Butuh Keputusan Direktur</div>
         </div>
     </div>
 
-    <!-- Kartu 3: Hasil MEL Disahkan -->
+    <!-- Kartu 3: Rekap MEL Disetujui -->
     <div class="stat-card" style="border-left: 6px solid #16a34a;">
         <div class="stat-icon" style="background-color: #f0fdf4; color: #15803d;">
-            <i class="fa-solid fa-stamp"></i>
+            <i class="fa-solid fa-circle-check"></i>
         </div>
         <div>
             <div class="stat-value" style="color: <?= $approvedMelCount > 0 ? '#15803d' : '#0f172a' ?>;">
                 <?= number_format($approvedMelCount, 0, ',', '.') ?>
             </div>
-            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Hasil MEL Disahkan</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Telah Disetujui Direktur</div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Rekap MEL Disetujui</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Telah Diverifikasi Direktur</div>
         </div>
     </div>
 
-    <!-- Kartu 4: Hasil MEL Perlu Tindak Lanjut -->
+    <!-- Kartu 4: Rekap MEL Dikembalikan -->
     <div class="stat-card" style="border-left: 6px solid #dc2626;">
         <div class="stat-icon" style="background-color: #fef2f2; color: #b91c1c;">
             <i class="fa-solid fa-rotate-left"></i>
@@ -101,8 +101,8 @@ $offsetPerencanaan = -($lenBerjalan + $lenSelesai);
             <div class="stat-value" style="color: <?= $needsFollowUpCount > 0 ? '#b91c1c' : '#0f172a' ?>;">
                 <?= number_format($needsFollowUpCount, 0, ',', '.') ?>
             </div>
-            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Hasil MEL Perlu Tindak Lanjut</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Berkas Dikembalikan / Direvisi</div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Rekap MEL Dikembalikan</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Perlu Perbaikan Staf MEL</div>
         </div>
     </div>
 </div>
@@ -115,7 +115,7 @@ $offsetPerencanaan = -($lenBerjalan + $lenSelesai);
             <div>
                 <h2 class="card-title" style="display: flex; align-items: center; gap: 8px;">
                     <i class="fa-solid fa-clipboard-check" style="color: var(--primary-dark);"></i>
-                    Hasil MEL yang Membutuhkan Pengesahan
+                    Rekap MEL Menunggu Verifikasi
                 </h2>
                 <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
                     Daftar dokumen laporan akhir MEL yang diajukan untuk ditinjau dan disahkan Direktur.
@@ -155,7 +155,7 @@ $offsetPerencanaan = -($lenBerjalan + $lenSelesai);
                                 </div>
                                 <div style="margin-top: 14px;">
                                     <a href="<?= BASE_URL ?>/mel-results" class="btn btn-secondary btn-sm">
-                                        <i class="fa-solid fa-folder-open"></i> Buka Arsip Hasil MEL
+                                        <i class="fa-solid fa-folder-open"></i> Buka Daftar Rekap MEL
                                     </a>
                                 </div>
                             </td>

@@ -62,7 +62,7 @@ $currentUser = $currentUser ?? AuthHelper::getUser();
                     <?= number_format($approvedMelCount ?? 0, 0, ',', '.') ?>
                 </div>
                 <div class="stat-label" style="font-weight: 600; color: #1e293b;">Disahkan Direktur</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Hasil MEL Disetujui</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Rekap MEL Disetujui</div>
             </div>
         </div>
     </a>
