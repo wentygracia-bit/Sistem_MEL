@@ -21,13 +21,13 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
     </a>
     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
         <?php if ($result['status'] === 'Disetujui'): ?>
-            <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Disetujui</span>
+            <span style="font-size: 0.85rem; font-weight: 700; color: #15803d;">Status: Disetujui</span>
         <?php elseif (in_array($result['status'], ['Direvisi', 'Ditolak'], true)): ?>
-            <span class="badge badge-danger" style="background: #fff1f2; color: #b91c1c; border: 1px solid #fecdd3;"><i class="fa-solid fa-rotate-left"></i> Perlu Revisi</span>
+            <span style="font-size: 0.85rem; font-weight: 700; color: #b91c1c;">Status: Perlu Revisi</span>
         <?php elseif ($result['status'] === 'Draf'): ?>
-            <span class="badge" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;"><i class="fa-solid fa-file-pen"></i> Draf</span>
+            <span style="font-size: 0.85rem; font-weight: 700; color: #475569;">Status: Draf</span>
         <?php else: ?>
-            <span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Menunggu Persetujuan</span>
+            <span style="font-size: 0.85rem; font-weight: 700; color: #b45309;">Status: Menunggu Persetujuan</span>
         <?php endif; ?>
 
         <?php if ($isStaff || $isDirector): ?>
@@ -238,33 +238,23 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
             </div>
         </div>
 
-        <!-- BAGIAN B: RINGKASAN DAN TINDAK LANJUT -->
+        <!-- BAGIAN B: RINGKASAN CAPAIAN & KENDALA (OPSIONAL) -->
         <div class="card">
             <div class="card-header">
-                <h2 class="card-title"><i class="fa-solid fa-file-lines" style="color: var(--primary-dark);"></i> B. Ringkasan dan Tindak Lanjut</h2>
+                <h2 class="card-title"><i class="fa-solid fa-file-lines" style="color: var(--primary-dark);"></i> B. Ringkasan Capaian & Kendala <span style="font-size: 0.78rem; font-weight: 400; color: var(--text-muted);">(Opsional)</span></h2>
             </div>
 
             <?php if ($canEdit): ?>
                 <form action="<?= BASE_URL ?>/mel-results/resubmit" method="POST">
                     <input type="hidden" name="mel_result_id" value="<?= $result['mel_result_id'] ?>">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">
                         <div class="form-group">
-                            <label class="form-label">Ringkasan Capaian Indikator</label>
-                            <textarea name="summary_capaian" class="form-control" rows="4" required><?= htmlspecialchars($parsedCapaian) ?></textarea>
+                            <label class="form-label">Ringkasan Capaian</label>
+                            <textarea name="summary_capaian" class="form-control" rows="4" placeholder="Opsional: catatan ringkasan capaian proyek..."><?= htmlspecialchars($parsedCapaian) ?></textarea>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Kendala Pelaksanaan</label>
-                            <textarea name="summary_kendala" class="form-control" rows="4" placeholder="Catat kendala pelaksanaan jika ada..."><?= htmlspecialchars($parsedKendala) ?></textarea>
-                        </div>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">
-                        <div class="form-group">
-                            <label class="form-label">Strategi atau Pembelajaran</label>
-                            <textarea name="summary_strategi" class="form-control" rows="3" placeholder="Strategi atau pembelajaran yang diperoleh..."><?= htmlspecialchars($parsedStrategi) ?></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Usulan Tindak Lanjut</label>
-                            <textarea name="summary_tindak_lanjut" class="form-control" rows="3" placeholder="Rekomendasi tindak lanjut..."><?= htmlspecialchars($parsedTindakLanjut) ?></textarea>
+                            <textarea name="summary_kendala" class="form-control" rows="4" placeholder="Opsional: catat kendala pelaksanaan jika ada..."><?= htmlspecialchars($parsedKendala) ?></textarea>
                         </div>
                     </div>
                     <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
@@ -280,7 +270,7 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
                 </form>
             <?php else: ?>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
-                    <?php foreach ([['Ringkasan Capaian Indikator', $parsedCapaian, '#2e4a16', '#f4faeb'], ['Kendala Pelaksanaan', $parsedKendala, '#b45309', '#fffbeb'], ['Strategi atau Pembelajaran', $parsedStrategi, '#1d4ed8', '#eff6ff'], ['Usulan Tindak Lanjut', $parsedTindakLanjut, '#6b21a8', '#faf5ff']] as [$label, $val, $hcol, $bg]): ?>
+                    <?php foreach ([['Ringkasan Capaian', $parsedCapaian, '#2e4a16', '#f4faeb'], ['Kendala Pelaksanaan', $parsedKendala, '#b45309', '#fffbeb']] as [$label, $val, $hcol, $bg]): ?>
                         <div style="background: <?= $bg ?>; border-radius: var(--radius-sm); padding: 12px; border-left: 3px solid <?= $hcol ?>;">
                             <div style="font-size: 0.75rem; font-weight: 700; color: <?= $hcol ?>; margin-bottom: 5px;"><?= $label ?></div>
                             <div style="font-size: 0.85rem; color: #334155; line-height: 1.5;"><?= nl2br(htmlspecialchars($val !== '' ? $val : '—')) ?></div>

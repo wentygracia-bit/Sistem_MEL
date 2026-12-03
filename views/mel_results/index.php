@@ -107,8 +107,8 @@ $renderStatusBadge = static function (string $status): string {
                                     <th>Periode Rekap</th>
                                     <th>Pengirim (Staf MEL)</th>
                                     <th>Tanggal Pengiriman</th>
-                                    <th>Status Pengesahan</th>
-                                    <th>Aksi</th>
+                                    <th style="width: 1%; white-space: nowrap;">Status Pengesahan</th>
+                                    <th style="min-width: 170px; white-space: nowrap;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -129,9 +129,9 @@ $renderStatusBadge = static function (string $status): string {
                                             <td style="font-weight: 600; font-size: 0.85rem;"><?= htmlspecialchars($res['periode_rekap'] ?? '-') ?></td>
                                             <td style="font-size: 0.85rem;"><?= htmlspecialchars($res['submitter_name']) ?></td>
                                             <td style="font-size: 0.84rem;"><?= date('d M Y', strtotime($res['submission_date'])) ?></td>
-                                            <td><?= $renderStatusBadge($res['status']) ?></td>
-                                            <td>
-                                                <div style="display: flex; gap: 6px; align-items: center;">
+                                            <td style="white-space: nowrap;"><?= $renderStatusBadge($res['status']) ?></td>
+                                            <td style="white-space: nowrap;">
+                                                <div style="display: inline-flex; gap: 6px; align-items: center; flex-wrap: nowrap;">
                                                     <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-primary btn-sm">
                                                         <i class="fa-solid fa-eye"></i> Detail
                                                     </a>
@@ -164,8 +164,8 @@ $renderStatusBadge = static function (string $status): string {
                         <th>Periode Rekap</th>
                         <th>Indikator</th>
                         <th style="text-align: center;">Capaian Rata-rata</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
+                        <th style="width: 1%; white-space: nowrap;">Status</th>
+                        <th style="min-width: 175px; white-space: nowrap;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -205,27 +205,29 @@ $renderStatusBadge = static function (string $status): string {
                                         <span style="font-size: 0.78rem; color: var(--text-muted);">Kualitatif / N/A</span>
                                     <?php endif; ?>
                                 </td>
-                                <td><?= $renderStatusBadge($res['status']) ?></td>
-                                <td>
-                                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                                        <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-secondary btn-sm" title="Lihat & Periksa Detail">
-                                            <i class="fa-solid fa-eye"></i> Detail
-                                        </a>
-                                        <?php if ($res['status'] === 'Draf' && (int)$currentUser['role_id'] === 2): ?>
-                                            <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-primary btn-sm" title="Periksa & Kirim ke Direktur">
-                                                <i class="fa-solid fa-paper-plane"></i> Periksa & Kirim
+                                <td style="white-space: nowrap;"><?= $renderStatusBadge($res['status']) ?></td>
+                                <td style="white-space: nowrap;">
+                                    <div style="display: inline-flex; gap: 6px; align-items: center; flex-wrap: nowrap;">
+                                        <?php if ($res['status'] === 'Draf'): ?>
+                                            <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-primary btn-sm" title="Lanjutkan Penyusunan">
+                                                <i class="fa-solid fa-pen-to-square"></i> Lanjutkan
                                             </a>
-                                        <?php elseif (in_array($res['status'], ['Direvisi', 'Ditolak'], true) && (int)$currentUser['role_id'] === 2): ?>
-                                            <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-primary btn-sm" style="background: #b45309; border-color: #b45309;" title="Perbaiki & Kirim Ulang">
-                                                <i class="fa-solid fa-pen-to-square"></i> Revisi
+                                        <?php elseif (in_array($res['status'], ['Direvisi', 'Ditolak'], true)): ?>
+                                            <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-primary btn-sm" style="background: #b45309; border-color: #b45309;" title="Perbaiki Rekap">
+                                                <i class="fa-solid fa-pen-to-square"></i> Perbaiki
                                             </a>
-                                        <?php elseif ($res['status'] === 'Disetujui'): ?>
-                                            <a href="<?= BASE_URL ?>/mel-results/export-pdf?id=<?= $res['mel_result_id'] ?>" target="_blank" class="btn btn-secondary btn-sm" title="Unduh Laporan Final PDF">
-                                                <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i>
+                                        <?php else: ?>
+                                            <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-secondary btn-sm" title="Lihat Detail">
+                                                <i class="fa-solid fa-eye"></i> Detail
                                             </a>
-                                            <a href="<?= BASE_URL ?>/mel-results/export-excel?id=<?= $res['mel_result_id'] ?>" class="btn btn-secondary btn-sm" title="Export Excel">
-                                                <i class="fa-solid fa-file-excel" style="color: #15803d;"></i>
-                                            </a>
+                                            <?php if ($res['status'] === 'Disetujui'): ?>
+                                                <a href="<?= BASE_URL ?>/mel-results/export-pdf?id=<?= $res['mel_result_id'] ?>" target="_blank" class="btn btn-secondary btn-sm" title="Unduh Laporan Final PDF">
+                                                    <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i>
+                                                </a>
+                                                <a href="<?= BASE_URL ?>/mel-results/export-excel?id=<?= $res['mel_result_id'] ?>" class="btn btn-secondary btn-sm" title="Export Excel">
+                                                    <i class="fa-solid fa-file-excel" style="color: #15803d;"></i>
+                                                </a>
+                                            <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                 </td>

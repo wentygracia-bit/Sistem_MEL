@@ -107,39 +107,13 @@ class MELResultController {
             exit;
         }
 
-        // Susun ringkasan awal otomatis dari data aktual database sesuai periode
-        $indicators  = $melModel->getProjectIndicatorSummary($projectId, $periode);
-        $evaluations = $melModel->getProjectEvaluations($projectId, $periode);
-
-        $capaianLines = [];
-        foreach ($indicators as $ind) {
-            $pct = MELResult::computePercentage(
-                $ind['activity_type'] ?? 'Kuantitatif',
-                $ind['target_value'] ?? 0,
-                $ind['total_realization'] ?? 0
-            );
-            if ($pct !== null) {
-                $target = (float)$ind['target_value'];
-                $real   = (float)$ind['total_realization'];
-                $capaianLines[] = "- {$ind['indicator_name']}: " . number_format($real, 0, ',', '.') . " / " . number_format($target, 0, ',', '.') . " {$ind['unit']} ({$pct}%)";
-            } else {
-                $statusEval = $ind['eval_result'] ?: 'Belum dievaluasi';
-                $capaianLines[] = "- {$ind['indicator_name']} (" . ($ind['activity_type'] ?? 'Kualitatif') . "): {$statusEval}";
-            }
-        }
-        $evalNotes = array_filter(array_map(fn($e) => !empty($e['notes']) ? "- {$e['activity_name']}: {$e['notes']}" : '', $evaluations));
-
-        $summaryCapaian = !empty($capaianLines) ? implode("\n", $capaianLines) : 'Belum ada data capaian indikator.';
-        $summaryKendala = !empty($evalNotes) ? implode("\n", $evalNotes) : '';
-        $summary = "Capaian:\n{$summaryCapaian}\n\nKendala:\n{$summaryKendala}\n\nStrategi:\n\n\nTindak Lanjut:\n";
-
         $submissionDate = ($periode === date('Y-m')) ? date('Y-m-d') : ($periode . '-01');
         $newId = $melModel->createMELResult(
             (int)$evalRef['activity_id'],
             (int)$evalRef['evaluation_id'],
             (int)$user['user_id'],
             $submissionDate,
-            $summary,
+            '',
             'Draf'
         );
 
@@ -151,14 +125,14 @@ class MELResultController {
     public function resubmit(): void {
         AuthHelper::requireRole([2]); // Staf MEL
 
-        $melResultId         = (int)($_POST['mel_result_id'] ?? 0);
-        $actionType          = $_POST['action_type'] ?? 'send_to_director';
-        $summaryCapaian      = trim($_POST['summary_capaian'] ?? '');
-        $summaryKendala      = trim($_POST['summary_kendala'] ?? '');
-        $summaryStrategi     = trim($_POST['summary_strategi'] ?? '');
-        $summaryTindakLanjut = trim($_POST['summary_tindak_lanjut'] ?? '');
+        $melResultId    = (int)($_POST['mel_result_id'] ?? 0);
+        $actionType     = $_POST['action_type'] ?? 'send_to_director';
+        $summaryCapaian = trim($_POST['summary_capaian'] ?? '');
+        $summaryKendala = trim($_POST['summary_kendala'] ?? '');
 
-        $summary = "Capaian:\n{$summaryCapaian}\n\nKendala:\n{$summaryKendala}\n\nStrategi:\n{$summaryStrategi}\n\nTindak Lanjut:\n{$summaryTindakLanjut}";
+        $summary = ($summaryCapaian === '' && $summaryKendala === '')
+            ? ''
+            : "Capaian:\n{$summaryCapaian}\n\nKendala:\n{$summaryKendala}";
 
         $melModel = new MELResult();
         $existing = $melModel->findById($melResultId);
@@ -342,7 +316,8 @@ class MELResultController {
                 echo '</table>';
             }
 
-            echo '<h2>Ringkasan Narasi Rekap</h2><pre style="white-space:pre-wrap;font-family:Arial,sans-serif;">' . htmlspecialchars($result['result_summary'] ?? '') . '</pre>';
+            $rawPdfSummary = trim($result['result_summary'] ?? '');
+            echo '<h2>Ringkasan Capaian & Kendala</h2><pre style="white-space:pre-wrap;font-family:Arial,sans-serif;">' . htmlspecialchars($rawPdfSummary !== '' ? $rawPdfSummary : '—') . '</pre>';
 
             if (!empty($result['approval_decision'])) {
                 echo '<h2>Pengesahan Direktur</h2>';
