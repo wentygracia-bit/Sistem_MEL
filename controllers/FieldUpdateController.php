@@ -10,6 +10,54 @@ require_once __DIR__ . '/../models/Notification.php';
 require_once __DIR__ . '/../models/Project.php';
 
 class FieldUpdateController {
+    public function serveEvidence(): void {
+        AuthHelper::requireLogin();
+        $updateId = (int)($_GET['update_id'] ?? 0);
+        $file     = basename((string)($_GET['file'] ?? ''));
+
+        if ($updateId <= 0 || $file === '') {
+            http_response_code(400);
+            exit('Permintaan file tidak valid.');
+        }
+
+        $updateModel = new FieldUpdate();
+        $update = $updateModel->findById($updateId);
+        if (!$update) {
+            http_response_code(404);
+            exit('Laporan tidak ditemukan.');
+        }
+
+        $allowedFiles = FileHelper::parseFiles($update['evidence_file'] ?? '');
+        if (!in_array($file, $allowedFiles, true)) {
+            http_response_code(403);
+            exit('Akses file ditolak.');
+        }
+
+        $fullPath = __DIR__ . '/../public/uploads/' . $file;
+        if (!is_file($fullPath)) {
+            http_response_code(404);
+            exit('File tidak ditemukan di server.');
+        }
+
+        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png'  => 'image/png',
+            'gif'  => 'image/gif',
+            'webp' => 'image/webp',
+            'pdf'  => 'application/pdf',
+        ];
+        $mime = $mimeMap[$ext] ?? (function_exists('mime_content_type') ? mime_content_type($fullPath) : 'application/octet-stream');
+        $disposition = isset($mimeMap[$ext]) ? 'inline' : 'attachment';
+
+        header('Content-Type: ' . $mime);
+        header('Content-Disposition: ' . $disposition . '; filename="' . $file . '"');
+        header('Content-Length: ' . filesize($fullPath));
+        readfile($fullPath);
+        exit;
+    }
+
     public function index(): void {
         AuthHelper::requireLogin();
         $user = AuthHelper::getUser();

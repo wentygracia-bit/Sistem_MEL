@@ -212,6 +212,12 @@ $renderStatusBadge = static function (string $status): string {
                                             <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-primary btn-sm" title="Lanjutkan Penyusunan">
                                                 <i class="fa-solid fa-pen-to-square"></i> Lanjutkan
                                             </a>
+                                            <form action="<?= BASE_URL ?>/mel-results/delete" method="POST" style="display: inline;" onsubmit="return confirm('Hapus draf Rekap MEL untuk proyek &quot;<?= htmlspecialchars($res['project_name'], ENT_QUOTES) ?>&quot; periode <?= htmlspecialchars($res['periode_rekap'] ?? '-', ENT_QUOTES) ?>?');">
+                                                <input type="hidden" name="mel_result_id" value="<?= (int)$res['mel_result_id'] ?>">
+                                                <button type="submit" class="btn btn-secondary btn-sm" style="color: #dc2626;" title="Hapus Draf">
+                                                    <i class="fa-solid fa-trash"></i> Hapus
+                                                </button>
+                                            </form>
                                         <?php elseif (in_array($res['status'], ['Direvisi', 'Ditolak'], true)): ?>
                                             <a href="<?= BASE_URL ?>/mel-results/detail?id=<?= $res['mel_result_id'] ?>" class="btn btn-primary btn-sm" style="background: #b45309; border-color: #b45309;" title="Perbaiki Rekap">
                                                 <i class="fa-solid fa-pen-to-square"></i> Perbaiki

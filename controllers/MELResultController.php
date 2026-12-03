@@ -220,6 +220,31 @@ class MELResultController {
         exit;
     }
 
+    public function delete(): void {
+        AuthHelper::requireRole([2]); // Hanya Staf MEL
+        $melResultId = (int)($_POST['mel_result_id'] ?? 0);
+
+        if ($melResultId <= 0) {
+            AuthHelper::setFlash('error', 'Data rekap MEL tidak valid.');
+            header('Location: ' . BASE_URL . '/mel-results');
+            exit;
+        }
+
+        $melModel = new MELResult();
+        $existing = $melModel->findById($melResultId);
+
+        if (!$existing || $existing['status'] !== 'Draf') {
+            AuthHelper::setFlash('error', 'Hanya Rekap MEL berstatus Draf yang dapat dihapus.');
+            header('Location: ' . BASE_URL . '/mel-results');
+            exit;
+        }
+
+        $melModel->deleteDraft($melResultId);
+        AuthHelper::setFlash('success', 'Draf Rekap MEL berhasil dihapus.');
+        header('Location: ' . BASE_URL . '/mel-results');
+        exit;
+    }
+
     /** Cetak / Unduh PDF langsung tanpa halaman perantara */
     public function exportPdf(): void {
         AuthHelper::requireRole([2, 4]);

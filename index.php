@@ -119,6 +119,10 @@ switch ($path) {
         (new FieldUpdateController())->detail();
         break;
 
+    case '/field-updates/evidence':
+        (new FieldUpdateController())->serveEvidence();
+        break;
+
     case '/field-updates/save-director-note':
         (new FieldUpdateController())->saveDirectorNote();
         break;
@@ -177,6 +181,10 @@ switch ($path) {
 
     case '/mel-results/approve':
         (new MELResultController())->approve();
+        break;
+
+    case '/mel-results/delete':
+        (new MELResultController())->delete();
         break;
 
     case '/mel-results/export-pdf':

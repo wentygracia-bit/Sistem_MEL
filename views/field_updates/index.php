@@ -133,26 +133,45 @@ require_once __DIR__ . '/../layouts/header.php';
                                 </div>
                             </td>
                             <td style="text-align: center; vertical-align: middle;">
-                                <?php 
+                                <?php
                                 $evCat = FileHelper::categorizeFiles($up['evidence_file']);
-                                if ($evCat['total'] > 0): 
+                                if ($evCat['total'] > 0):
+                                    $allFiles = array_merge($evCat['images'], $evCat['docs']);
                                 ?>
                                     <div style="display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center;">
-                                        <?php if (count($evCat['images']) > 0): ?>
-                                            <a href="<?= BASE_URL ?>/field-updates/detail?id=<?= $up['update_id'] ?>#evidence-section" class="badge" style="background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; text-decoration: none; font-size: 0.72rem; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;" title="<?= count($evCat['images']) ?> gambar bukti terlampir">
-                                                <i class="fa-solid fa-images"></i>
-                                                <span><?= count($evCat['images']) ?> Gambar</span>
+                                        <?php
+                                        $imgIdx = 0; $docIdx = 0;
+                                        $imgTotal = count($evCat['images']);
+                                        $docTotal = count($evCat['docs']);
+                                        foreach ($allFiles as $fn):
+                                            $ext = strtolower(pathinfo($fn, PATHINFO_EXTENSION));
+                                            $isImg = in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
+                                            $isPdf = ($ext === 'pdf');
+                                            if ($isImg) {
+                                                $imgIdx++;
+                                                $label = $imgTotal > 1 ? "Gambar {$imgIdx}" : "Gambar";
+                                            } else {
+                                                $docIdx++;
+                                                $base  = $isPdf ? "PDF" : "Dokumen";
+                                                $label = $docTotal > 1 ? "{$base} {$docIdx}" : $base;
+                                            }
+                                            $icon  = $isImg ? 'fa-images' : ($isPdf ? 'fa-file-pdf' : 'fa-file-lines');
+                                            $bg    = $isImg ? '#f5f3ff' : ($isPdf ? '#fef2f2' : '#eff6ff');
+                                            $col   = $isImg ? '#7c3aed' : ($isPdf ? '#dc2626' : '#2563eb');
+                                            $brd   = $isImg ? '#ddd6fe' : ($isPdf ? '#fecaca' : '#bfdbfe');
+                                        ?>
+                                            <a href="<?= BASE_URL ?>/field-updates/evidence?update_id=<?= (int)$up['update_id'] ?>&file=<?= urlencode($fn) ?>"
+                                               target="_blank"
+                                               class="badge"
+                                               style="background: <?= $bg ?>; color: <?= $col ?>; border: 1px solid <?= $brd ?>; text-decoration: none; font-size: 0.72rem; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;"
+                                               title="<?= htmlspecialchars($fn) ?>">
+                                                <i class="fa-solid <?= $icon ?>"></i>
+                                                <span><?= $label ?></span>
                                             </a>
-                                        <?php endif; ?>
-                                        <?php if (count($evCat['docs']) > 0): ?>
-                                            <a href="<?= BASE_URL ?>/field-updates/detail?id=<?= $up['update_id'] ?>#evidence-section" class="badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; text-decoration: none; font-size: 0.72rem; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;" title="<?= count($evCat['docs']) ?> dokumen pendukung terlampir">
-                                                <i class="fa-solid fa-file-lines"></i>
-                                                <span><?= count($evCat['docs']) ?> Dokumen</span>
-                                            </a>
-                                        <?php endif; ?>
+                                        <?php endforeach; ?>
                                     </div>
                                 <?php else: ?>
-                                    <span style="font-size: 0.85rem; color: var(--text-muted); display: inline-block; text-align: center;">-</span>
+                                    <span style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">Belum tersedia</span>
                                 <?php endif; ?>
                             </td>
                             <td>

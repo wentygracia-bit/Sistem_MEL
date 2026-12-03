@@ -264,6 +264,11 @@ class MELResult {
         return $stmt->execute([$status, $melResultId]);
     }
 
+    public function deleteDraft(int $melResultId): bool {
+        $stmt = $this->db->prepare("DELETE FROM mel_results WHERE mel_result_id = ? AND status = 'Draf'");
+        return $stmt->execute([$melResultId]);
+    }
+
     public function updateResultSummary(int $melResultId, string $resultSummary, string $status = 'Diajukan', bool $updateDate = true): bool {
         $sql = $updateDate
             ? "UPDATE mel_results SET result_summary = ?, status = ?, submission_date = CURDATE() WHERE mel_result_id = ?"
