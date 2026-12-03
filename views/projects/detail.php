@@ -50,14 +50,16 @@ $indModel = new Indicator();
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Nama Pengguna</th>
-                        <th>Peran Sistem</th>
+                        <th>Nama Anggota</th>
                         <th>Peran Proyek</th>
+                        <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+                            <th style="width: 110px; text-align: center;">Aksi</th>
+                        <?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($members)): ?>
-                        <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Belum ada anggota.</td></tr>
+                        <tr><td colspan="<?= in_array((int)$currentUser['role_id'], [2, 3]) ? 3 : 2 ?>" style="text-align: center; color: var(--text-muted);">Belum ada anggota.</td></tr>
                     <?php else: ?>
                         <?php foreach ($members as $m): ?>
                             <tr>
@@ -65,8 +67,25 @@ $indModel = new Indicator();
                                     <strong><?= htmlspecialchars($m['name']) ?></strong>
                                     <div style="font-size: 0.75rem; color: var(--text-muted);"><?= htmlspecialchars($m['email']) ?></div>
                                 </td>
-                                <td><span class="badge badge-info"><?= htmlspecialchars($m['role_name']) ?></span></td>
-                                <td><span class="badge badge-success"><?= htmlspecialchars($m['member_role']) ?></span></td>
+                                <td><span class="badge badge-success"><?= htmlspecialchars($m['member_role'] ?: $m['role_name']) ?></span></td>
+                                <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+                                    <td style="text-align: center;">
+                                        <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                            <button type="button"
+                                                    onclick="openEditMemberModal(<?= (int)$m['project_member_id'] ?>, <?= (int)$m['user_id'] ?>, '<?= htmlspecialchars($m['member_role'] ?: $m['role_name'], ENT_QUOTES) ?>')"
+                                                    class="btn btn-secondary btn-sm" title="Edit Anggota">
+                                                <i class="fa-solid fa-pen"></i>
+                                            </button>
+                                            <form action="<?= BASE_URL ?>/projects/remove-member" method="POST" style="display: inline;" onsubmit="return confirm('Hapus anggota ini dari proyek? Riwayat laporan dan aktivitas tidak akan terhapus.');">
+                                                <input type="hidden" name="project_id" value="<?= $project['project_id'] ?>">
+                                                <input type="hidden" name="project_member_id" value="<?= (int)$m['project_member_id'] ?>">
+                                                <button type="submit" class="btn btn-secondary btn-sm" style="color: #dc2626;" title="Hapus Anggota">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                <?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -76,25 +95,73 @@ $indModel = new Indicator();
 
         <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
         <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border-color);">
-            <form action="<?= BASE_URL ?>/projects/add-member" method="POST" style="display: flex; gap: 10px; align-items: flex-end;">
+            <form action="<?= BASE_URL ?>/projects/add-member" method="POST" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
                 <input type="hidden" name="project_id" value="<?= $project['project_id'] ?>">
-                <div style="flex: 2;">
-                    <label class="form-label" style="font-size: 0.78rem;">Pilih Pengguna</label>
-                    <select name="user_id" class="form-control" required>
+                <div style="flex: 2; min-width: 180px;">
+                    <label class="form-label" style="font-size: 0.78rem;">Pilih Anggota</label>
+                    <select name="user_id" id="addMemberUserSelect" class="form-control" onchange="syncMemberRole('addMemberUserSelect', 'addMemberRoleInput')" required>
                         <?php foreach ($allUsers as $u): ?>
-                            <option value="<?= $u['user_id'] ?>"><?= htmlspecialchars($u['name']) ?> (<?= htmlspecialchars($u['role_name']) ?>)</option>
+                            <option value="<?= $u['user_id'] ?>" data-role="<?= htmlspecialchars($u['role_name'], ENT_QUOTES) ?>"><?= htmlspecialchars($u['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div style="flex: 2;">
-                    <label class="form-label" style="font-size: 0.78rem;">Peran dalam Proyek</label>
-                    <input type="text" name="member_role" class="form-control" placeholder="Peran dalam proyek" required>
+                <div style="flex: 2; min-width: 160px;">
+                    <label class="form-label" style="font-size: 0.78rem;">Peran Proyek</label>
+                    <input type="text" name="member_role" id="addMemberRoleInput" class="form-control" placeholder="Otomatis sesuai role akun" required>
                 </div>
                 <button type="submit" class="btn btn-secondary btn-sm" style="height: 42px;">
                     <i class="fa-solid fa-user-plus"></i> Tambah
                 </button>
             </form>
         </div>
+
+        <!-- Modal Edit Anggota Proyek -->
+        <div id="modalEditMember" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 460px; width: 92%;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                    <h3 style="font-size: 1.05rem; font-weight: 700; color: #1e330c;"><i class="fa-solid fa-user-pen"></i> Edit Anggota Proyek</h3>
+                    <button type="button" onclick="document.getElementById('modalEditMember').style.display='none'" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">&times;</button>
+                </div>
+                <form action="<?= BASE_URL ?>/projects/edit-member" method="POST">
+                    <input type="hidden" name="project_id" value="<?= $project['project_id'] ?>">
+                    <input type="hidden" name="project_member_id" id="editMemberIdInput">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label class="form-label">Nama Anggota</label>
+                        <select name="user_id" id="editMemberUserSelect" class="form-control" onchange="syncMemberRole('editMemberUserSelect', 'editMemberRoleInput')" required>
+                            <?php foreach ($allUsers as $u): ?>
+                                <option value="<?= $u['user_id'] ?>" data-role="<?= htmlspecialchars($u['role_name'], ENT_QUOTES) ?>"><?= htmlspecialchars($u['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label class="form-label">Peran Proyek</label>
+                        <input type="text" name="member_role" id="editMemberRoleInput" class="form-control" required>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                        <button type="button" onclick="document.getElementById('modalEditMember').style.display='none'" class="btn btn-secondary btn-sm">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+        function syncMemberRole(selectId, inputId) {
+            const sel = document.getElementById(selectId);
+            const inp = document.getElementById(inputId);
+            if (!sel || !inp || sel.selectedIndex < 0) return;
+            inp.value = sel.options[sel.selectedIndex].getAttribute('data-role') || '';
+        }
+        function openEditMemberModal(memberId, userId, role) {
+            document.getElementById('editMemberIdInput').value = memberId;
+            document.getElementById('editMemberUserSelect').value = userId;
+            document.getElementById('editMemberRoleInput').value = role;
+            document.getElementById('modalEditMember').style.display = 'flex';
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            syncMemberRole('addMemberUserSelect', 'addMemberRoleInput');
+        });
+        </script>
         <?php endif; ?>
     </div>
 

@@ -204,12 +204,52 @@ class ProjectController {
         AuthHelper::requireRole([2, 3]); // Hanya Staf MEL & Project Leader
         $projectId = (int)($_POST['project_id'] ?? 0);
         $userId = (int)($_POST['user_id'] ?? 0);
-        $role = trim($_POST['member_role'] ?? 'Anggota');
+        $role = trim($_POST['member_role'] ?? '');
 
         if ($projectId > 0 && $userId > 0) {
+            if ($role === '') {
+                $userModel = new User();
+                $u = $userModel->findById($userId);
+                $role = $u['role_name'] ?? 'Anggota';
+            }
             $projectModel = new Project();
             $projectModel->addMember($projectId, $userId, $role);
             AuthHelper::setFlash('success', 'Anggota berhasil ditambahkan ke proyek.');
+        }
+        header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId);
+        exit;
+    }
+
+    public function editMember(): void {
+        AuthHelper::requireRole([2, 3]);
+        $projectId = (int)($_POST['project_id'] ?? 0);
+        $memberId  = (int)($_POST['project_member_id'] ?? 0);
+        $userId    = (int)($_POST['user_id'] ?? 0);
+        $role      = trim($_POST['member_role'] ?? '');
+
+        if ($projectId > 0 && $memberId > 0 && $userId > 0) {
+            if ($role === '') {
+                $userModel = new User();
+                $u = $userModel->findById($userId);
+                $role = $u['role_name'] ?? 'Anggota';
+            }
+            $projectModel = new Project();
+            $projectModel->updateMember($memberId, $userId, $role);
+            AuthHelper::setFlash('success', 'Data anggota proyek berhasil diperbarui.');
+        }
+        header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId);
+        exit;
+    }
+
+    public function removeMember(): void {
+        AuthHelper::requireRole([2, 3]);
+        $projectId = (int)($_POST['project_id'] ?? 0);
+        $memberId  = (int)($_POST['project_member_id'] ?? 0);
+
+        if ($projectId > 0 && $memberId > 0) {
+            $projectModel = new Project();
+            $projectModel->removeMember($memberId);
+            AuthHelper::setFlash('success', 'Anggota berhasil dihapus dari proyek.');
         }
         header('Location: ' . BASE_URL . '/projects/detail?id=' . $projectId);
         exit;

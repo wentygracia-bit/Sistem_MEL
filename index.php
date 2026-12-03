@@ -79,6 +79,14 @@ switch ($path) {
         (new ProjectController())->addMember();
         break;
 
+    case '/projects/edit-member':
+        (new ProjectController())->editMember();
+        break;
+
+    case '/projects/remove-member':
+        (new ProjectController())->removeMember();
+        break;
+
     case '/projects/create-activity':
         (new ProjectController())->createActivity();
         break;

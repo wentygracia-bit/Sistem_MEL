@@ -209,6 +209,15 @@ class Project {
         return $stmt->execute([$projectId, $userId, $memberRole]);
     }
 
+    public function updateMember(int $projectMemberId, int $userId, string $memberRole): bool {
+        $stmt = $this->db->prepare("
+            UPDATE project_members
+            SET user_id = ?, member_role = ?
+            WHERE project_member_id = ?
+        ");
+        return $stmt->execute([$userId, $memberRole, $projectMemberId]);
+    }
+
     public function removeMember(int $projectMemberId): bool {
         $stmt = $this->db->prepare("DELETE FROM project_members WHERE project_member_id = ?");
         return $stmt->execute([$projectMemberId]);
