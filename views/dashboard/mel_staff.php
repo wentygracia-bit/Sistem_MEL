@@ -23,63 +23,55 @@ $currentUser = $currentUser ?? AuthHelper::getUser();
 
 <!-- 4 Card Utama Dashboard Staf MEL -->
 <div class="grid-cols-4" style="margin-bottom: 24px;">
-    <!-- Card 1: Proyek Aktif -->
-    <a href="<?= BASE_URL ?>/projects" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="border-left: 6px solid #2e4a16; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;">
-            <div class="stat-icon" style="background-color: #f4faeb; color: #2e4a16;">
-                <i class="fa-solid fa-folder-tree"></i>
-            </div>
-            <div>
-                <div class="stat-value"><?= number_format($activeProjectsCount ?? 0, 0, ',', '.') ?></div>
-                <div class="stat-label" style="font-weight: 600; color: #1e293b;">Proyek Aktif</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Status Aktif di Sistem</div>
-            </div>
+    <!-- Card 1: Proyek Aktif (Informasi) -->
+    <div class="stat-card" style="border-left: 6px solid #2e4a16;">
+        <div class="stat-icon" style="background-color: #f4faeb; color: #2e4a16;">
+            <i class="fa-solid fa-folder-tree"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value"><?= number_format($activeProjectsCount ?? 0, 0, ',', '.') ?></div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Proyek Aktif</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Status Aktif di Sistem</div>
+        </div>
+    </div>
 
     <!-- Card 2: Laporan Masuk -->
-    <a href="<?= BASE_URL ?>/field-updates" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="border-left: 6px solid #0284c7; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;">
-            <div class="stat-icon" style="background-color: #f0f9ff; color: #0284c7;">
-                <i class="fa-solid fa-clipboard-check"></i>
-            </div>
-            <div>
-                <div class="stat-value"><?= number_format($totalReportsCount ?? 0, 0, ',', '.') ?></div>
-                <div class="stat-label" style="font-weight: 600; color: #1e293b;">Laporan Masuk</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Total Laporan Lapangan</div>
-            </div>
+    <div class="stat-card" style="border-left: 6px solid #0284c7;">
+        <div class="stat-icon" style="background-color: #f0f9ff; color: #0284c7;">
+            <i class="fa-solid fa-clipboard-check"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value"><?= number_format($totalReportsCount ?? 0, 0, ',', '.') ?></div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Laporan Masuk</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Total Laporan Lapangan</div>
+        </div>
+    </div>
 
-    <!-- Card 3: Dokumen Disahkan -->
-    <a href="<?= BASE_URL ?>/mel-results?status=Disetujui" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="border-left: 6px solid #16a34a; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;">
-            <div class="stat-icon" style="background-color: #f0fdf4; color: #16a34a;">
-                <i class="fa-solid fa-stamp"></i>
-            </div>
-            <div>
-                <div class="stat-value" style="color: #15803d;">
-                    <?= number_format($approvedMelCount ?? 0, 0, ',', '.') ?>
-                </div>
-                <div class="stat-label" style="font-weight: 600; color: #1e293b;">Disahkan Direktur</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Rekap MEL Disetujui</div>
-            </div>
+    <!-- Card 3: Dokumen Disahkan (Informasi) -->
+    <div class="stat-card" style="border-left: 6px solid #16a34a;">
+        <div class="stat-icon" style="background-color: #f0fdf4; color: #16a34a;">
+            <i class="fa-solid fa-stamp"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value" style="color: #15803d;">
+                <?= number_format($approvedMelCount ?? 0, 0, ',', '.') ?>
+            </div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Disahkan Direktur</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Rekap MEL Disetujui</div>
+        </div>
+    </div>
 
-    <!-- Card 4: Total Hasil MEL -->
-    <a href="<?= BASE_URL ?>/mel-results" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="border-left: 6px solid #ca8a04; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;">
-            <div class="stat-icon" style="background-color: #fefce8; color: #ca8a04;">
-                <i class="fa-solid fa-file-signature"></i>
-            </div>
-            <div>
-                <div class="stat-value"><?= number_format($totalMelResultsCount ?? 0, 0, ',', '.') ?></div>
-                <div class="stat-label" style="font-weight: 600; color: #1e293b;">Total Berkas MEL</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Dokumen MEL Disusun</div>
-            </div>
+    <!-- Card 4: Total Berkas MEL (Informasi) -->
+    <div class="stat-card" style="border-left: 6px solid #ca8a04;">
+        <div class="stat-icon" style="background-color: #fefce8; color: #ca8a04;">
+            <i class="fa-solid fa-file-signature"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value"><?= number_format($totalMelResultsCount ?? 0, 0, ',', '.') ?></div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Total Berkas MEL</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Dokumen MEL Disusun</div>
+        </div>
+    </div>
 </div>
 
 <!-- Baris 1: Layout Utama 2 Kolom (Kiri: Laporan Lapangan Terbaru, Kanan: Kegiatan Mendekati Tenggat) -->

@@ -23,57 +23,49 @@ $currentUser = $currentUser ?? AuthHelper::getUser();
 
 <!-- 4 Kartu Ringkasan (KPI Cards) Staf Lapangan -->
 <div class="grid-cols-4" style="margin-bottom: 24px;">
-    <!-- 1. Total Kegiatan -->
-    <a href="<?= BASE_URL ?>/projects" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;">
-            <div class="stat-icon" style="background: rgba(43, 107, 43, 0.12); color: #2e4a16;">
-                <i class="fa-solid fa-list-check"></i>
-            </div>
-            <div>
-                <div class="stat-value"><?= $totalAssignedActivities ?></div>
-                <div class="stat-label">Total Kegiatan Ditugaskan</div>
-            </div>
+    <!-- 1. Total Kegiatan (Informasi) -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(43, 107, 43, 0.12); color: #2e4a16;">
+            <i class="fa-solid fa-list-check"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value"><?= $totalAssignedActivities ?></div>
+            <div class="stat-label">Total Kegiatan Ditugaskan</div>
+        </div>
+    </div>
 
-    <!-- 2. Kegiatan Sedang Berjalan -->
-    <a href="<?= BASE_URL ?>/projects?status=Berjalan" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;">
-            <div class="stat-icon" style="background: rgba(2, 132, 199, 0.12); color: #0284c7;">
-                <i class="fa-solid fa-person-digging"></i>
-            </div>
-            <div>
-                <div class="stat-value"><?= $runningActivitiesCount ?></div>
-                <div class="stat-label">Sedang Berjalan</div>
-            </div>
+    <!-- 2. Kegiatan Sedang Berjalan (Informasi) -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(2, 132, 199, 0.12); color: #0284c7;">
+            <i class="fa-solid fa-person-digging"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value"><?= $runningActivitiesCount ?></div>
+            <div class="stat-label">Sedang Berjalan</div>
+        </div>
+    </div>
 
-    <!-- 3. Laporan Belum Dikirim (Draft) -->
-    <a href="<?= BASE_URL ?>/field-updates?status=Draft" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;">
-            <div class="stat-icon" style="background: rgba(217, 119, 6, 0.12); color: #d97706;">
-                <i class="fa-solid fa-file-pen"></i>
-            </div>
-            <div>
-                <div class="stat-value"><?= $draftReportsCount ?></div>
-                <div class="stat-label">Laporan Draft / Belum Kirim</div>
-            </div>
+    <!-- 3. Laporan Belum Dikirim -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(217, 119, 6, 0.12); color: #d97706;">
+            <i class="fa-solid fa-file-pen"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value"><?= $draftReportsCount ?></div>
+            <div class="stat-label">Laporan Draft / Belum Kirim</div>
+        </div>
+    </div>
 
     <!-- 4. Permintaan Revisi -->
-    <a href="<?= BASE_URL ?>/corrections" style="text-decoration: none; color: inherit;">
-        <div class="stat-card" style="transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; <?= $pendingRevisionsCount > 0 ? 'border: 1px solid #fca5a5; background: #fff5f5;' : '' ?>">
-            <div class="stat-icon" style="background: rgba(220, 38, 38, 0.12); color: #dc2626;">
-                <i class="fa-solid fa-rotate-left"></i>
-            </div>
-            <div>
-                <div class="stat-value" style="<?= $pendingRevisionsCount > 0 ? 'color: #dc2626;' : '' ?>"><?= $pendingRevisionsCount ?></div>
-                <div class="stat-label">Permintaan Revisi</div>
-            </div>
+    <div class="stat-card" style="<?= $pendingRevisionsCount > 0 ? 'border: 1px solid #fca5a5; background: #fff5f5;' : '' ?>">
+        <div class="stat-icon" style="background: rgba(220, 38, 38, 0.12); color: #dc2626;">
+            <i class="fa-solid fa-rotate-left"></i>
         </div>
-    </a>
+        <div>
+            <div class="stat-value" style="<?= $pendingRevisionsCount > 0 ? 'color: #dc2626;' : '' ?>"><?= $pendingRevisionsCount ?></div>
+            <div class="stat-label">Permintaan Revisi</div>
+        </div>
+    </div>
 </div>
 
 <!-- Layout 2 Kolom: Progress Kegiatan & Sisi Kanan (Deadline + Aktivitas Terbaru) -->
