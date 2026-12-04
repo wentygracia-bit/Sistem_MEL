@@ -5,8 +5,8 @@ require_once __DIR__ . '/../models/User.php';
 class UserController {
     public function __construct() {
         AuthHelper::requireLogin();
-        // Hanya Project Leader (role_id = 3) dan Direktur (role_id = 4)
-        AuthHelper::requireRole([3, 4]);
+        // Hanya Manager MEL (role_id = 5) dan Direktur (role_id = 4)
+        AuthHelper::requireRole([5, 4]);
     }
 
     public function index(): void {

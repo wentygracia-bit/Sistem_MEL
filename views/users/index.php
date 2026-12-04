@@ -77,6 +77,7 @@ $currentUser = $currentUser ?? AuthHelper::getUser();
                                     2 => 'badge-success',
                                     3 => 'badge-warning',
                                     4 => 'badge-danger',
+                                    5 => 'badge-success',
                                     default => 'badge-secondary'
                                 };
                                 ?>
