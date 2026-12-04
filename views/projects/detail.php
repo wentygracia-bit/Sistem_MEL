@@ -181,16 +181,6 @@ $indModel = new Indicator();
                 <label class="form-label">Lokasi Pelaksanaan</label>
                 <input type="text" name="location" class="form-control" placeholder="Lokasi pelaksanaan kegiatan">
             </div>
-            <div class="form-group">
-                <label class="form-label">Jenis Kegiatan *</label>
-                <select name="activity_type" class="form-control" required>
-                    <option value="Kuantitatif" selected>Kuantitatif (Terukur Angka)</option>
-                    <option value="Kualitatif">Kualitatif (Deskriptif/Narasi)</option>
-                </select>
-                <small style="color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 4px;">
-                    <i class="fa-solid fa-circle-info"></i> <strong>Kuantitatif</strong>: hasil diukur dengan angka (jumlah peserta, bibit, dll). <strong>Kualitatif</strong>: hasil diukur secara deskriptif/naratif.
-                </small>
-            </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div class="form-group">
                     <label class="form-label">Mulai *</label>
