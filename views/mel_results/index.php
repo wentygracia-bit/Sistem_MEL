@@ -72,7 +72,7 @@ $renderStatusBadge = static function (string $status): string {
                 <i class="fa-solid fa-file-excel" style="color: #15803d;"></i> Excel
             </a>
 
-            <?php if (!$isDirector && (int)$currentUser['role_id'] === 2): ?>
+            <?php if (!$isDirector && AuthHelper::isMelRole($currentUser['role_id'])): ?>
                 <button type="button" onclick="toggleModal('modalCreateMEL')" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;">
                     <i class="fa-solid fa-plus"></i> Buat Rekap Baru
                 </button>
@@ -246,7 +246,7 @@ $renderStatusBadge = static function (string $status): string {
     <?php endif; ?>
 </div>
 
-<?php if (!$isDirector && (int)$currentUser['role_id'] === 2): ?>
+<?php if (!$isDirector && AuthHelper::isMelRole($currentUser['role_id'])): ?>
 <!-- Modal Buat Rekap Baru (Pilih Proyek & Periode, otomatis tarik data aktual) -->
 <div id="modalCreateMEL" class="modal" style="display: none;">
     <div class="modal-content" style="max-width: 520px; width: 92%;">
@@ -263,12 +263,17 @@ $renderStatusBadge = static function (string $status): string {
                 <label class="form-label">Proyek *</label>
                 <select name="project_id" class="form-control" required>
                     <option value="">-- Pilih Proyek --</option>
-                    <?php foreach ($projects as $p): ?>
+                    <?php foreach ($eligibleProjects as $p): ?>
                         <option value="<?= (int)$p['project_id'] ?>">
                             <?= htmlspecialchars($p['project_code'] . ' — ' . $p['project_name']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <?php if (empty($eligibleProjects)): ?>
+                    <small style="color: #b45309; display: block; margin-top: 6px;">
+                        <i class="fa-solid fa-circle-info"></i> Belum ada proyek yang siap direkap (semua kegiatan harus berstatus <strong>Selesai</strong>, sudah dievaluasi, dan belum memiliki Rekap MEL).
+                    </small>
+                <?php endif; ?>
             </div>
 
             <div class="form-group" style="margin-bottom: 14px;">
@@ -289,7 +294,7 @@ $renderStatusBadge = static function (string $status): string {
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
                 <button type="button" onclick="toggleModal('modalCreateMEL')" class="btn btn-secondary">Batal</button>
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-wand-magic-sparkles"></i> Susun Rancangan Rekap</button>
+                <button type="submit" class="btn btn-primary" <?= empty($eligibleProjects) ? 'disabled' : '' ?>><i class="fa-solid fa-wand-magic-sparkles"></i> Susun Rancangan Rekap</button>
             </div>
         </form>
     </div>

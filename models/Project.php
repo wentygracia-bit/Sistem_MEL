@@ -234,8 +234,8 @@ class Project {
     }
 
     public function getProjectsForUser(int $userId, int $roleId, ?string $search = null, ?string $statusFilter = null): array {
-        // Direktur & Staf MEL can view all projects
-        if ($roleId === 4 || $roleId === 2) {
+        // Direktur, Staf MEL & Manager MEL can view all projects
+        if (in_array((int)$roleId, [2, 4, 5], true)) {
             return $this->getAll(false, $search, $statusFilter);
         }
 

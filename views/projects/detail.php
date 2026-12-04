@@ -39,7 +39,7 @@ $indModel = new Indicator();
 </div>
 
 <!-- Grid Members & Activities -->
-<div class="<?= in_array((int)$currentUser['role_id'], [2, 3]) ? 'grid-cols-2' : '' ?>">
+<div class="<?= in_array((int)$currentUser['role_id'], [2, 3, 5]) ? 'grid-cols-2' : '' ?>">
     <!-- Project Members -->
     <div class="card">
         <div class="card-header">
@@ -52,14 +52,14 @@ $indModel = new Indicator();
                     <tr>
                         <th>Nama Anggota</th>
                         <th>Peran Proyek</th>
-                        <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+                        <?php if (in_array((int)$currentUser['role_id'], [2, 3, 5])): ?>
                             <th style="width: 110px; text-align: center;">Aksi</th>
                         <?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($members)): ?>
-                        <tr><td colspan="<?= in_array((int)$currentUser['role_id'], [2, 3]) ? 3 : 2 ?>" style="text-align: center; color: var(--text-muted);">Belum ada anggota.</td></tr>
+                        <tr><td colspan="<?= in_array((int)$currentUser['role_id'], [2, 3, 5]) ? 3 : 2 ?>" style="text-align: center; color: var(--text-muted);">Belum ada anggota.</td></tr>
                     <?php else: ?>
                         <?php foreach ($members as $m): ?>
                             <tr>
@@ -68,7 +68,7 @@ $indModel = new Indicator();
                                     <div style="font-size: 0.75rem; color: var(--text-muted);"><?= htmlspecialchars($m['email']) ?></div>
                                 </td>
                                 <td><span class="badge badge-success"><?= htmlspecialchars($m['member_role'] ?: $m['role_name']) ?></span></td>
-                                <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+                                <?php if (in_array((int)$currentUser['role_id'], [2, 3, 5])): ?>
                                     <td style="text-align: center;">
                                         <div style="display: inline-flex; gap: 6px; align-items: center;">
                                             <button type="button"
@@ -93,7 +93,7 @@ $indModel = new Indicator();
             </table>
         </div>
 
-        <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+        <?php if (in_array((int)$currentUser['role_id'], [2, 3, 5])): ?>
         <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border-color);">
             <form action="<?= BASE_URL ?>/projects/add-member" method="POST" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
                 <input type="hidden" name="project_id" value="<?= $project['project_id'] ?>">
@@ -166,7 +166,7 @@ $indModel = new Indicator();
     </div>
 
     <!-- Quick Add Activity -->
-    <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+    <?php if (in_array((int)$currentUser['role_id'], [2, 3, 5])): ?>
     <div class="card">
         <div class="card-header">
             <h2 class="card-title"><i class="fa-solid fa-calendar-plus" style="color: var(--primary-dark);"></i> Tambah Rincian Kegiatan</h2>
@@ -297,7 +297,7 @@ $indModel = new Indicator();
                             <h3 style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 0;"><?= htmlspecialchars($act['activity_name']) ?></h3>
                             <span class="badge badge-success"><?= htmlspecialchars($act['status']) ?></span>
                             <?php $currentType = $act['activity_type'] ?? 'Kuantitatif'; ?>
-                            <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+                            <?php if (in_array((int)$currentUser['role_id'], [2, 3, 5])): ?>
                                 <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 0.75rem; border-color: #cbd5e1;" title="Edit Rincian Kegiatan" onclick='openEditActivityModal(<?= json_encode($act, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                                     <i class="fa-solid fa-pen-to-square" style="color: #0284c7;"></i> Edit Kegiatan
                                 </button>
@@ -363,7 +363,7 @@ $indModel = new Indicator();
                                                 </span>
                                             </div>
                                         </div>
-                                        <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+                                        <?php if (in_array((int)$currentUser['role_id'], [2, 3, 5])): ?>
                                             <div style="display: flex; gap: 4px; align-items: center;">
                                                 <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 6px; font-size: 0.72rem; border-color: #cbd5e1;" title="Edit Indikator KPI" onclick='openEditIndicatorModal(<?= json_encode($ind, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (int)$act['activity_id'] ?>)'>
                                                     <i class="fa-solid fa-pen-to-square" style="color: #0284c7;"></i>
@@ -406,7 +406,7 @@ $indModel = new Indicator();
                         </div>
                     <?php endif; ?>
 
-                    <?php if (in_array((int)$currentUser['role_id'], [2, 3])): ?>
+                    <?php if (in_array((int)$currentUser['role_id'], [2, 3, 5])): ?>
                     <!-- Form Tambah Indikator Capaian Kinerja (KPI) (Tanpa dropdown duplikat) -->
                     <div style="margin-top: 14px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: var(--radius-sm); padding: 12px 14px;">
                         <div style="font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">

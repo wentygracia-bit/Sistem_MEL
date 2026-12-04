@@ -298,7 +298,8 @@ INSERT INTO `roles` (`role_id`, `role_name`, `description`) VALUES
 (1, 'Staf Lapangan', 'Melaksanakan kegiatan, mengunggah laporan hasil, merespons permintaan perbaikan'),
 (2, 'Staf MEL', 'Mengelola timeline kegiatan, memverifikasi laporan awal, menyusun hasil akhir MEL'),
 (3, 'Project Leader', 'Mengevaluasi hasil pekerjaan terhadap indikator, meminta perbaikan ke staf lapangan'),
-(4, 'Direktur', 'Memberikan pengesahan dan persetujuan akhir hasil MEL');
+(4, 'Direktur', 'Memberikan pengesahan dan persetujuan akhir hasil MEL'),
+(5, 'Manager MEL', 'Memiliki hak akses dan fungsi setara Staf MEL untuk mengelola proyek, verifikasi laporan, dan rekap MEL');
 
 -- --------------------------------------------------------
 
@@ -326,7 +327,8 @@ INSERT INTO `users` (`user_id`, `role_id`, `name`, `email`, `password`, `organiz
 (2, 1, 'Dewi Anggraini', 'lapangan2@ynki.org', '$2y$10$z.tq5Pocn.rVHU.I5QfoI.ND/nWeFjcFwQnHd8tRphkDgE03Th1vC', 'Yayasan YNKI - Unit Lapangan', 1, '2026-10-06 14:14:58'),
 (3, 2, 'Siti Nurhaliza', 'mel@ynki.org', '$2y$10$z.tq5Pocn.rVHU.I5QfoI.ND/nWeFjcFwQnHd8tRphkDgE03Th1vC', 'Yayasan YNKI - Divisi MEL', 1, '2026-10-06 14:14:58'),
 (4, 3, 'Rahmat Hidayat', 'leader@ynki.org', '$2y$10$z.tq5Pocn.rVHU.I5QfoI.ND/nWeFjcFwQnHd8tRphkDgE03Th1vC', 'Yayasan YNKI - Program Management', 1, '2026-10-06 14:14:58'),
-(5, 4, 'Dr. Ir. Hendra Wijaya', 'direktur@ynki.org', '$2y$10$z.tq5Pocn.rVHU.I5QfoI.ND/nWeFjcFwQnHd8tRphkDgE03Th1vC', 'Yayasan YNKI - Direksi', 1, '2026-10-06 14:14:58');
+(5, 4, 'Dr. Ir. Hendra Wijaya', 'direktur@ynki.org', '$2y$10$z.tq5Pocn.rVHU.I5QfoI.ND/nWeFjcFwQnHd8tRphkDgE03Th1vC', 'Yayasan YNKI - Direksi', 1, '2026-10-06 14:14:58'),
+(6, 5, 'Manager MEL', 'managermel@ynki.org', '$2y$10$z.tq5Pocn.rVHU.I5QfoI.ND/nWeFjcFwQnHd8tRphkDgE03Th1vC', 'Yayasan YNKI - Divisi MEL', 1, '2026-12-04 21:56:00');
 
 --
 -- Indexes for dumped tables

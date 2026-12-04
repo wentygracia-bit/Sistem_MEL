@@ -38,15 +38,19 @@ class AuthHelper {
         }
     }
 
+    public static function isMelRole(int|string|null $roleId): bool {
+        return in_array((int)$roleId, [2, 5], true);
+    }
+
     public static function requireRole(array|int|string $allowedRoles): void {
         self::requireLogin();
         $userRole = $_SESSION['role_name'] ?? '';
-        $userRoleId = $_SESSION['role_id'] ?? 0;
+        $userRoleId = (int)($_SESSION['role_id'] ?? 0);
 
         if (is_array($allowedRoles)) {
             $matched = false;
             foreach ($allowedRoles as $role) {
-                if (is_numeric($role) && $userRoleId == $role) $matched = true;
+                if (is_numeric($role) && ($userRoleId === (int)$role || ((int)$role === 2 && $userRoleId === 5))) $matched = true;
                 if (is_string($role) && strcasecmp($userRole, $role) === 0) $matched = true;
             }
             if (!$matched) {
@@ -54,11 +58,9 @@ class AuthHelper {
                 die("Akses ditolak: Anda tidak memiliki izin untuk mengakses halaman ini.");
             }
         } else {
-            if (is_numeric($allowedRoles) && $userRoleId != $allowedRoles) {
-                http_response_code(403);
-                die("Akses ditolak: Anda tidak memiliki izin untuk mengakses halaman ini.");
-            }
-            if (is_string($allowedRoles) && strcasecmp($userRole, $allowedRoles) !== 0) {
+            $numericMatch = is_numeric($allowedRoles) && ($userRoleId === (int)$allowedRoles || ((int)$allowedRoles === 2 && $userRoleId === 5));
+            $stringMatch  = is_string($allowedRoles) && strcasecmp($userRole, $allowedRoles) === 0;
+            if (!$numericMatch && !$stringMatch) {
                 http_response_code(403);
                 die("Akses ditolak: Anda tidak memiliki izin untuk mengakses halaman ini.");
             }

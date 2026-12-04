@@ -282,7 +282,7 @@ class FieldUpdateController {
             exit;
         }
 
-        if ($existing['user_id'] != $user['user_id'] && !in_array($user['role_id'], [2, 3])) {
+        if ($existing['user_id'] != $user['user_id'] && !in_array((int)$user['role_id'], [2, 3, 5], true)) {
             AuthHelper::setFlash('error', 'Anda tidak memiliki hak akses untuk mengirim laporan ini.');
             header('Location: ' . BASE_URL . '/field-updates');
             exit;
@@ -510,7 +510,7 @@ class FieldUpdateController {
             }
 
             // 2. Notifikasi ke Staf MEL (Role 2)
-            $melUsers = $db->query("SELECT user_id FROM users WHERE role_id = 2 AND is_active = 1")->fetchAll();
+            $melUsers = $db->query("SELECT user_id FROM users WHERE role_id IN (2, 5) AND is_active = 1")->fetchAll();
             foreach ($melUsers as $mu) {
                 if ((int)$mu['user_id'] !== (int)$user['user_id']) {
                     $notifModel->sendNotification((int)$mu['user_id'], $activityId, 'DirectorNote', $notifMsg);

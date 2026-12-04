@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../layouts/header.php';
-$isStaff    = ((int)$currentUser['role_id'] === 2);
+$isStaff    = AuthHelper::isMelRole($currentUser['role_id']);
 $isDirector = ((int)$currentUser['role_id'] === 4);
 $canEdit    = $isStaff && in_array($result['status'], ['Draf', 'Direvisi', 'Ditolak'], true);
 

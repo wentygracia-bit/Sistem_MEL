@@ -30,7 +30,7 @@ class EvaluationController {
 
         // Ambil data koreksi untuk tab Permintaan Perbaikan pada Staf MEL
         $corrections = [];
-        if ($user['role_id'] == 2) {
+        if (AuthHelper::isMelRole($user['role_id'])) {
             $stmt = Database::getConnection()->query("
                 SELECT cr.*, req.name as requested_by_name, assign.name as assigned_to_name,
                        a.activity_name, p.project_name
@@ -113,7 +113,7 @@ class EvaluationController {
         }
 
         $activeTab = $_GET['tab'] ?? 'evaluasi';
-        if ($user['role_id'] == 2) {
+        if (AuthHelper::isMelRole($user['role_id'])) {
             $pageTitle = 'Evaluasi & Tindak Lanjut';
         } elseif ($user['role_id'] == 4) {
             $pageTitle = 'Ringkasan Capaian';

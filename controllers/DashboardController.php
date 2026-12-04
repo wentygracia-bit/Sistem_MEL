@@ -113,8 +113,8 @@ class DashboardController {
             return;
         }
 
-        // Khusus Role Staf MEL (role_id = 2)
-        if ((int)$user['role_id'] === 2) {
+        // Khusus Role Staf MEL (role_id = 2) & Manager MEL (role_id = 5)
+        if (AuthHelper::isMelRole($user['role_id'])) {
             $activeProjectsCount = $projectModel->countActiveProjects();
             $totalReportsCount = $updateModel->countAll();
             $approvedMelCount = $melResultModel->countByStatus('Disetujui');

@@ -119,7 +119,7 @@ require_once __DIR__ . '/../layouts/header.php';
             </table>
         </div>
     </div>
-<?php elseif ($currentUser['role_id'] == 2): ?>
+<?php elseif (AuthHelper::isMelRole($currentUser['role_id'])): ?>
     <!-- Halaman Evaluasi & Tindak Lanjut untuk Role Staf MEL (2 Tab) -->
     <div style="display: flex; gap: 8px; margin-bottom: 18px; border-bottom: 2px solid var(--border-color); padding-bottom: 8px;">
         <a href="<?= BASE_URL ?>/evaluations?tab=evaluasi" class="btn <?= ($activeTab ?? 'evaluasi') === 'evaluasi' ? 'btn-primary' : 'btn-secondary' ?> btn-sm" style="display: inline-flex; align-items: center; gap: 8px;">

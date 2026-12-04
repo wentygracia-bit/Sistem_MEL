@@ -188,6 +188,63 @@ class MELResult {
         return $stmt->fetchAll();
     }
 
+    /** Ambil proyek yang layak direkap (semua kegiatan Selesai, sudah dievaluasi, belum memiliki rekap) */
+    public function getEligibleProjectsForRecap(): array {
+        $stmt = $this->db->query("
+            SELECT p.*
+            FROM projects p
+            WHERE EXISTS (
+                SELECT 1 FROM activities a1 WHERE a1.project_id = p.project_id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM activities a2
+                WHERE a2.project_id = p.project_id
+                  AND COALESCE(a2.status, '') != 'Selesai'
+            )
+            AND EXISTS (
+                SELECT 1 FROM evaluations e
+                JOIN indicators i ON e.indicator_id = i.indicator_id
+                JOIN activities a3 ON i.activity_id = a3.activity_id
+                WHERE a3.project_id = p.project_id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM mel_results mr
+                JOIN activities a4 ON mr.activity_id = a4.activity_id
+                WHERE a4.project_id = p.project_id
+            )
+            ORDER BY p.project_id DESC
+        ");
+        return $stmt->fetchAll();
+    }
+
+    public function isProjectEligibleForRecap(int $projectId): bool {
+        $stmt = $this->db->prepare("
+            SELECT 1
+            FROM projects p
+            WHERE p.project_id = ?
+              AND EXISTS (SELECT 1 FROM activities a1 WHERE a1.project_id = p.project_id)
+              AND NOT EXISTS (
+                  SELECT 1 FROM activities a2
+                  WHERE a2.project_id = p.project_id
+                    AND COALESCE(a2.status, '') != 'Selesai'
+              )
+              AND EXISTS (
+                  SELECT 1 FROM evaluations e
+                  JOIN indicators i ON e.indicator_id = i.indicator_id
+                  JOIN activities a3 ON i.activity_id = a3.activity_id
+                  WHERE a3.project_id = p.project_id
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM mel_results mr
+                  JOIN activities a4 ON mr.activity_id = a4.activity_id
+                  WHERE a4.project_id = p.project_id
+              )
+            LIMIT 1
+        ");
+        $stmt->execute([$projectId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     /** Ambil evaluasi terbaru pada proyek untuk membuat draf rekap proyek */
     public function findLatestEvaluationForProject(int $projectId): ?array {
         $stmt = $this->db->prepare("

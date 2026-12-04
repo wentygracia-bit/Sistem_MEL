@@ -170,7 +170,7 @@ require_once __DIR__ . '/../layouts/header.php';
                 <?php endif; ?>
             </form>
 
-            <?php if ((int)$currentUser['role_id'] === 2): // Hanya Staf MEL (Direktur hanya memantau) ?>
+            <?php if (AuthHelper::isMelRole($currentUser['role_id'])): // Hanya Staf MEL (Direktur hanya memantau) ?>
                 <a href="<?= BASE_URL ?>/projects/create" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center;">
                     <i class="fa-solid fa-plus"></i> Tambah Proyek Baru
                 </a>
@@ -247,7 +247,7 @@ require_once __DIR__ . '/../layouts/header.php';
                             </td>
                             <td>
                                 <div style="display: flex; gap: 6px; align-items: center;">
-                                    <?php if ((int)$currentUser['role_id'] === 2): // Khusus Staf MEL: Kelola & Hapus Proyek ?>
+                                    <?php if (AuthHelper::isMelRole($currentUser['role_id'])): // Khusus Staf MEL: Kelola & Hapus Proyek ?>
                                         <a href="<?= BASE_URL ?>/projects/detail?id=<?= $p['project_id'] ?>" class="btn btn-secondary btn-sm" title="Kelola Proyek & Kegiatan">
                                             <i class="fa-solid fa-arrow-right"></i> Kelola
                                         </a>
@@ -269,7 +269,7 @@ require_once __DIR__ . '/../layouts/header.php';
     </div>
 </div>
 
-<?php if ((int)$currentUser['role_id'] === 2): // Modal Hapus Proyek Khusus Staf MEL ?>
+<?php if (AuthHelper::isMelRole($currentUser['role_id'])): // Modal Hapus Proyek Khusus Staf MEL ?>
 <!-- Modal Konfirmasi Hapus Proyek -->
 <div id="modalDeleteProject" class="modal" style="display: none;">
     <div class="modal-content" style="max-width: 440px;">

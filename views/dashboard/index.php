@@ -160,7 +160,7 @@ switch ($userRoleId) {
     <div class="card">
         <div class="card-header">
             <h2 class="card-title">Proyek & Program Berjalan</h2>
-            <?php if ((int)$currentUser['role_id'] === 2): // Hanya Staf MEL ?>
+            <?php if (AuthHelper::isMelRole($currentUser['role_id'])): // Staf MEL & Manager MEL ?>
                 <a href="<?= BASE_URL ?>/projects/create" class="btn btn-primary btn-sm">
                     <i class="fa-solid fa-plus"></i> Tambah Proyek
                 </a>

@@ -71,8 +71,8 @@ $activeMenu = $activeMenu ?? 'dashboard';
                         <?php endif; ?>
                     </a>
 
-                <?php elseif ($currentUser['role_id'] == 2): // Aktor: Staf MEL ?>
-                    <div class="nav-label">Menu Staf MEL</div>
+                <?php elseif (AuthHelper::isMelRole($currentUser['role_id'])): // Aktor: Staf MEL & Manager MEL ?>
+                    <div class="nav-label">Menu <?= htmlspecialchars($currentUser['role_name'] ?: 'Staf MEL') ?></div>
                     <a href="<?= BASE_URL ?>/dashboard" class="nav-link <?= $activeMenu === 'dashboard' ? 'active' : '' ?>" title="Dashboard">
                         <i class="fa-solid fa-chart-pie"></i>
                         <span class="nav-text">Dashboard</span>

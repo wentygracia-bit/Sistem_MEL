@@ -42,8 +42,9 @@ class MELResultController {
             }
         }
 
-        $projectModel = new Project();
-        $projects     = $projectModel->getAll();
+        $projectModel     = new Project();
+        $projects         = $projectModel->getAll();
+        $eligibleProjects = $isDirector ? [] : $melModel->getEligibleProjectsForRecap();
 
         $pageTitle  = 'Rekap MEL';
         $activeMenu = 'mel-results';
@@ -100,6 +101,11 @@ class MELResultController {
         }
 
         $melModel = new MELResult();
+        if (!$melModel->isProjectEligibleForRecap($projectId)) {
+            AuthHelper::setFlash('error', 'Proyek belum layak direkap. Pastikan seluruh kegiatan berstatus Selesai, sudah dievaluasi Project Leader, dan belum memiliki Rekap MEL.');
+            header('Location: ' . BASE_URL . '/mel-results');
+            exit;
+        }
         $evalRef  = $melModel->findLatestEvaluationForProject($projectId);
         if (!$evalRef) {
             AuthHelper::setFlash('error', 'Proyek ini belum memiliki data evaluasi laporan lapangan dari Project Leader untuk dirangkum.');
