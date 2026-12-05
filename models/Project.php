@@ -8,6 +8,22 @@ class Project {
         $this->db = Database::getConnection();
     }
 
+    public static function formatMonthYear(?string $dateStr): string {
+        if (empty($dateStr)) {
+            return '-';
+        }
+        $months = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $ts = strtotime($dateStr);
+        if (!$ts) {
+            return '-';
+        }
+        return ($months[(int)date('n', $ts)] ?? date('F', $ts)) . ' ' . date('Y', $ts);
+    }
+
     public function getAll(bool $onlyPublic = false, ?string $search = null, ?string $statusFilter = null): array {
         $where = [];
         $params = [];

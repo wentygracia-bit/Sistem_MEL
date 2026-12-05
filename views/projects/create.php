@@ -42,14 +42,27 @@ require_once __DIR__ . '/../layouts/header.php';
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                     <div class="form-group">
-                        <label class="form-label">Tanggal Mulai</label>
-                        <input type="date" name="start_date" class="form-control">
+                        <label class="form-label">Periode Mulai</label>
+                        <input type="month" name="start_date" id="projStartMonth" class="form-control" onchange="syncProjectPeriodMin()">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Tanggal Selesai</label>
-                        <input type="date" name="end_date" class="form-control">
+                        <label class="form-label">Periode Selesai</label>
+                        <input type="month" name="end_date" id="projEndMonth" class="form-control">
                     </div>
                 </div>
+                <script>
+                function syncProjectPeriodMin() {
+                    const s = document.getElementById('projStartMonth');
+                    const e = document.getElementById('projEndMonth');
+                    if (s && e && s.value) {
+                        e.min = s.value;
+                        if (e.value && e.value < s.value) {
+                            alert('Bulan & Tahun Selesai tidak boleh lebih awal dari Bulan & Tahun Mulai.');
+                            e.value = s.value;
+                        }
+                    }
+                }
+                </script>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                     <div class="form-group">

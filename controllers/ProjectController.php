@@ -93,8 +93,20 @@ class ProjectController {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name = trim($_POST['project_name'] ?? '');
             $desc = trim($_POST['description'] ?? '');
-            $startDate = !empty($_POST['start_date']) ? $_POST['start_date'] : null;
-            $endDate = !empty($_POST['end_date']) ? $_POST['end_date'] : null;
+            $rawStart = trim($_POST['start_date'] ?? '');
+            $rawEnd   = trim($_POST['end_date'] ?? '');
+            $startDate = $rawStart !== ''
+                ? (preg_match('/^\d{4}-\d{2}$/', $rawStart) ? $rawStart . '-01' : $rawStart)
+                : null;
+            $endDate = $rawEnd !== ''
+                ? (preg_match('/^\d{4}-\d{2}$/', $rawEnd) ? date('Y-m-t', strtotime($rawEnd . '-01')) : $rawEnd)
+                : null;
+
+            if ($startDate && $endDate && $endDate < $startDate) {
+                AuthHelper::setFlash('error', 'Bulan & Tahun Selesai tidak boleh lebih awal dari Bulan & Tahun Mulai.');
+                header('Location: ' . BASE_URL . '/projects/create');
+                exit;
+            }
             $status = $_POST['status'] ?? 'Aktif';
             $publicStatus = $_POST['public_status'] ?? 'Draft';
 
