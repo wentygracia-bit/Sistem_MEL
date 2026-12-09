@@ -13,13 +13,22 @@ class MELResult {
         ?string $statusFilter = null,
         ?int $projectId = null,
         ?string $periode = null,
-        bool $excludeDraft = false
+        bool $excludeDraft = false,
+        ?int $plUserId = null,
+        bool $onlyDirectorVisible = false
     ): array {
         $where = [];
         $params = [];
 
-        if ($excludeDraft) {
+        if ($onlyDirectorVisible) {
+            $where[] = "mr.status IN ('Diajukan', 'Disetujui')";
+        } elseif ($excludeDraft) {
             $where[] = "mr.status != 'Draf'";
+        }
+        if ($plUserId !== null) {
+            $where[] = "(p.created_by = ? OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = p.project_id AND pm.user_id = ?))";
+            $params[] = $plUserId;
+            $params[] = $plUserId;
         }
         if (!empty($search)) {
             $where[] = "(a.activity_name LIKE ? OR p.project_name LIKE ? OR p.project_code LIKE ? OR u.name LIKE ?)";
@@ -61,7 +70,15 @@ class MELResult {
             JOIN projects p ON a.project_id = p.project_id
             JOIN users u ON mr.submitted_by = u.user_id
             LEFT JOIN evaluations e ON mr.evaluation_id = e.evaluation_id
-            LEFT JOIN approvals ap ON mr.mel_result_id = ap.mel_result_id
+            LEFT JOIN (
+                SELECT ap1.*
+                FROM approvals ap1
+                INNER JOIN (
+                    SELECT mel_result_id, MAX(approval_id) as max_id
+                    FROM approvals
+                    GROUP BY mel_result_id
+                ) ap2 ON ap1.approval_id = ap2.max_id
+            ) ap ON mr.mel_result_id = ap.mel_result_id
             LEFT JOIN users approver ON ap.approved_by = approver.user_id
             {$whereClause}
             ORDER BY mr.mel_result_id DESC
@@ -285,7 +302,15 @@ class MELResult {
             LEFT JOIN evaluations e ON mr.evaluation_id = e.evaluation_id
             LEFT JOIN indicators i ON e.indicator_id = i.indicator_id
             LEFT JOIN field_updates fu ON e.update_id = fu.update_id
-            LEFT JOIN approvals ap ON mr.mel_result_id = ap.mel_result_id
+            LEFT JOIN (
+                SELECT ap1.*
+                FROM approvals ap1
+                INNER JOIN (
+                    SELECT mel_result_id, MAX(approval_id) as max_id
+                    FROM approvals
+                    GROUP BY mel_result_id
+                ) ap2 ON ap1.approval_id = ap2.max_id
+            ) ap ON mr.mel_result_id = ap.mel_result_id
             LEFT JOIN users approver ON ap.approved_by = approver.user_id
             WHERE mr.mel_result_id = ?
         ");

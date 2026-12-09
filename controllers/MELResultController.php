@@ -12,6 +12,7 @@ class MELResultController {
         AuthHelper::requireLogin();
         $user       = AuthHelper::getUser();
         $isDirector = ((int)$user['role_id'] === 4);
+        $isPL       = ((int)$user['role_id'] === 3);
         $melModel   = new MELResult();
 
         $search    = trim($_GET['search']     ?? '');
@@ -24,6 +25,8 @@ class MELResultController {
             $status    !== '' ? $status    : null,
             $projectId > 0    ? $projectId : null,
             $periode   !== '' ? $periode   : null,
+            $isPL || $isDirector,
+            $isPL ? (int)$user['user_id'] : null,
             $isDirector
         );
 
@@ -34,10 +37,18 @@ class MELResultController {
             foreach ($results as $r) {
                 if ($r['status'] === 'Disetujui') {
                     $approvedList[] = $r;
+                } else {
+                    $pendingList[] = $r;
+                }
+            }
+        } elseif ($isPL) {
+            foreach ($results as $r) {
+                if ($r['status'] === 'Menunggu PL') {
+                    $pendingList[] = $r;
                 } elseif (in_array($r['status'], ['Direvisi', 'Ditolak'], true)) {
                     $revisionList[] = $r;
                 } else {
-                    $pendingList[] = $r;
+                    $approvedList[] = $r;
                 }
             }
         }
@@ -64,19 +75,25 @@ class MELResultController {
             exit;
         }
 
-        if ((int)$user['role_id'] === 4 && $result['status'] === 'Draf') {
+        if ((int)$user['role_id'] === 4 && !in_array($result['status'], ['Diajukan', 'Disetujui'], true)) {
+            AuthHelper::setFlash('error', 'Rekap belum disetujui Project Leader untuk diperiksa Direktur.');
+            header('Location: ' . BASE_URL . '/mel-results');
+            exit;
+        }
+        if ((int)$user['role_id'] === 3 && $result['status'] === 'Draf') {
             AuthHelper::setFlash('error', 'Rekap masih berstatus Draf dan belum dikirim oleh Staf MEL.');
             header('Location: ' . BASE_URL . '/mel-results');
             exit;
         }
 
-        $projectId   = (int)$result['project_id'];
-        $periode     = $result['periode_rekap'] ?? null;
-        $activities  = $melModel->getProjectActivities($projectId);
-        $indicators  = $melModel->getProjectIndicatorSummary($projectId, $periode);
-        $members     = $melModel->getProjectMembers($projectId);
-        $evaluations = $melModel->getProjectEvaluations($projectId, $periode);
-        $avgProgress = $melModel->calculateProjectAvgProgress($projectId, $periode);
+        $projectId       = (int)$result['project_id'];
+        $periode         = $result['periode_rekap'] ?? null;
+        $activities      = $melModel->getProjectActivities($projectId);
+        $indicators      = $melModel->getProjectIndicatorSummary($projectId, $periode);
+        $members         = $melModel->getProjectMembers($projectId);
+        $evaluations     = $melModel->getProjectEvaluations($projectId, $periode);
+        $avgProgress     = $melModel->calculateProjectAvgProgress($projectId, $periode);
+        $approvalHistory = (new Approval())->getHistoryByMelResultId($id);
 
         $pageTitle  = 'Detail Rekap MEL';
         $activeMenu = 'mel-results';
@@ -162,31 +179,31 @@ class MELResultController {
             exit;
         }
 
-        // Kirim ke Direktur
+        // Kirim ke Project Leader (tahap 1)
         $wasRevision = in_array($existing['status'], ['Direvisi', 'Ditolak'], true);
-        $melModel->updateResultSummary($melResultId, $summary, 'Diajukan', false);
+        $melModel->updateResultSummary($melResultId, $summary, 'Menunggu PL', false);
 
         $userModel  = new User();
-        $directors  = $userModel->getByRole(4);
+        $plUsers    = $userModel->getByRole(3);
         $notifModel = new Notification();
-        $notifTitle = $wasRevision ? 'Rekap MEL Diajukan Ulang' : 'Rekap MEL Baru';
+        $notifTitle = $wasRevision ? 'Rekap MEL Diajukan Ulang ke PL' : 'Rekap MEL Baru untuk Diperiksa PL';
         $notifMsg   = $wasRevision
             ? 'Rekap MEL proyek "' . $existing['project_name'] . '" telah diperbaiki dan dikirim ulang oleh Staf MEL.'
-            : 'Rekap MEL proyek "' . $existing['project_name'] . '" dikirim oleh Staf MEL dan membutuhkan persetujuan Direktur.';
+            : 'Rekap MEL proyek "' . $existing['project_name'] . '" dikirim oleh Staf MEL dan membutuhkan persetujuan Project Leader.';
 
-        foreach ($directors as $dir) {
-            $notifModel->sendNotification($dir['user_id'], $existing['activity_id'], $notifTitle, $notifMsg);
+        foreach ($plUsers as $pl) {
+            $notifModel->sendNotification($pl['user_id'], $existing['activity_id'], $notifTitle, $notifMsg);
         }
 
-        AuthHelper::setFlash('success', 'Rekap MEL berhasil dikirim ke Direktur untuk diperiksa dan disahkan.');
+        AuthHelper::setFlash('success', 'Rekap MEL berhasil dikirim ke Project Leader untuk diperiksa.');
         header('Location: ' . BASE_URL . '/mel-results/detail?id=' . $melResultId);
         exit;
     }
 
     public function approve(): void {
-        AuthHelper::requireRole([4]); // Direktur
-        $user = AuthHelper::getUser();
-
+        AuthHelper::requireRole([3, 4]); // Project Leader (3) atau Direktur (4)
+        $user        = AuthHelper::getUser();
+        $roleId      = (int)$user['role_id'];
         $melResultId = (int)($_POST['mel_result_id'] ?? 0);
         $decision    = $_POST['decision'] ?? 'Disetujui';
         $notes       = trim($_POST['notes'] ?? '');
@@ -208,19 +225,45 @@ class MELResultController {
         }
 
         $approvalModel = new Approval();
-        if ($decision === 'Disetujui') {
-            $approvalModel->approveResult($melResultId, $user['user_id'], $date, $notes);
-            AuthHelper::setFlash('success', 'Rekap MEL telah disetujui dan disahkan.');
-        } else {
-            $approvalModel->rejectResult($melResultId, $user['user_id'], $date, $notes);
-            AuthHelper::setFlash('warning', 'Permintaan revisi telah dikirim ke Staf MEL.');
-        }
+        $notifModel    = new Notification();
+        $userModel     = new User();
 
-        $notifModel = new Notification();
-        $notifMsg   = $decision === 'Disetujui'
-            ? 'Direktur telah menyetujui dan mengesahkan Rekap MEL proyek: ' . $doc['project_name']
-            : 'Direktur meminta revisi pada Rekap MEL proyek "' . $doc['project_name'] . '". Catatan: ' . $notes;
-        $notifModel->sendNotification($doc['submitted_by'], $doc['activity_id'], 'Keputusan Direktur', $notifMsg);
+        if ($roleId === 3) {
+            if ($doc['status'] !== 'Menunggu PL') {
+                AuthHelper::setFlash('error', 'Rekap ini tidak sedang menunggu persetujuan Project Leader.');
+                header('Location: ' . BASE_URL . '/mel-results/detail?id=' . $melResultId);
+                exit;
+            }
+            if ($decision === 'Disetujui') {
+                $approvalModel->recordDecision($melResultId, (int)$user['user_id'], $date, 'Disetujui PL', 'Diajukan', $notes);
+                foreach ($userModel->getByRole(4) as $dir) {
+                    $notifModel->sendNotification($dir['user_id'], $doc['activity_id'], 'Rekap MEL Siap Disahkan', 'Rekap MEL proyek "' . $doc['project_name'] . '" telah disetujui Project Leader dan menunggu pengesahan Direktur.');
+                }
+                AuthHelper::setFlash('success', 'Rekap MEL disetujui dan otomatis diteruskan ke Direktur.');
+            } else {
+                $approvalModel->recordDecision($melResultId, (int)$user['user_id'], $date, 'Direvisi', 'Direvisi', $notes);
+                $notifModel->sendNotification($doc['submitted_by'], $doc['activity_id'], 'Revisi Rekap MEL (PL)', 'Project Leader meminta revisi pada Rekap MEL proyek "' . $doc['project_name'] . '". Catatan: ' . $notes);
+                AuthHelper::setFlash('warning', 'Permintaan revisi telah dikirim ke Staf MEL.');
+            }
+        } else {
+            if ($doc['status'] !== 'Diajukan') {
+                AuthHelper::setFlash('error', 'Rekap ini belum lolos tahap Project Leader atau sudah diproses.');
+                header('Location: ' . BASE_URL . '/mel-results/detail?id=' . $melResultId);
+                exit;
+            }
+            if ($decision === 'Disetujui') {
+                $approvalModel->recordDecision($melResultId, (int)$user['user_id'], $date, 'Disetujui', 'Disetujui', $notes);
+                $notifModel->sendNotification($doc['submitted_by'], $doc['activity_id'], 'Keputusan Direktur', 'Direktur telah menyetujui dan mengesahkan Rekap MEL proyek: ' . $doc['project_name']);
+                AuthHelper::setFlash('success', 'Rekap MEL telah disetujui dan disahkan.');
+            } else {
+                $approvalModel->recordDecision($melResultId, (int)$user['user_id'], $date, 'Direvisi', 'Direvisi', $notes);
+                $notifModel->sendNotification($doc['submitted_by'], $doc['activity_id'], 'Keputusan Direktur', 'Direktur meminta revisi pada Rekap MEL proyek "' . $doc['project_name'] . '". Catatan: ' . $notes);
+                foreach ($userModel->getByRole(3) as $pl) {
+                    $notifModel->sendNotification($pl['user_id'], $doc['activity_id'], 'Tembusan Revisi Direktur', 'Direktur meminta revisi kepada Staf MEL pada Rekap MEL proyek "' . $doc['project_name'] . '". Catatan: ' . $notes);
+                }
+                AuthHelper::setFlash('warning', 'Permintaan revisi telah dikirim ke Staf MEL (tembusan ke PL).');
+            }
+        }
 
         header('Location: ' . BASE_URL . '/mel-results/detail?id=' . $melResultId);
         exit;
@@ -253,7 +296,7 @@ class MELResultController {
 
     /** Cetak / Unduh PDF langsung tanpa halaman perantara */
     public function exportPdf(): void {
-        AuthHelper::requireRole([2, 4]);
+        AuthHelper::requireRole([2, 3, 4]);
         $user       = AuthHelper::getUser();
         $isDirector = ((int)$user['role_id'] === 4);
         $melModel   = new MELResult();
@@ -376,7 +419,7 @@ class MELResultController {
 
     /** Export Excel (CSV UTF-8 BOM) */
     public function exportExcel(): void {
-        AuthHelper::requireRole([2, 4]);
+        AuthHelper::requireRole([2, 3, 4]);
         $user       = AuthHelper::getUser();
         $isDirector = ((int)$user['role_id'] === 4);
         $melModel   = new MELResult();

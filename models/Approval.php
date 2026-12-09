@@ -10,66 +10,58 @@ class Approval {
 
     public function getByMelResultId(int $melResultId): ?array {
         $stmt = $this->db->prepare("
-            SELECT ap.*, u.name as approver_name 
+            SELECT ap.*, u.name as approver_name, r.role_name as approver_role
             FROM approvals ap
             JOIN users u ON ap.approved_by = u.user_id
+            JOIN roles r ON u.role_id = r.role_id
             WHERE ap.mel_result_id = ?
+            ORDER BY ap.approval_id DESC
+            LIMIT 1
         ");
         $stmt->execute([$melResultId]);
         $res = $stmt->fetch();
         return $res ?: null;
     }
 
-    public function approveResult(int $melResultId, int $approvedBy, string $approvalDate, ?string $notes = ''): int {
-        // Upsert approval record
-        $existing = $this->getByMelResultId($melResultId);
-        if ($existing) {
-            $stmt = $this->db->prepare("
-                UPDATE approvals
-                SET approved_by = ?, approval_date = ?, decision = 'Disetujui', notes = ?
-                WHERE mel_result_id = ?
-            ");
-            $stmt->execute([$approvedBy, $approvalDate, $notes, $melResultId]);
-            $id = $existing['approval_id'];
-        } else {
-            $stmt = $this->db->prepare("
-                INSERT INTO approvals (mel_result_id, approved_by, approval_date, decision, notes)
-                VALUES (?, ?, ?, 'Disetujui', ?)
-            ");
-            $stmt->execute([$melResultId, $approvedBy, $approvalDate, $notes]);
-            $id = (int)$this->db->lastInsertId();
-        }
+    public function getHistoryByMelResultId(int $melResultId): array {
+        $stmt = $this->db->prepare("
+            SELECT ap.*, u.name as approver_name, r.role_name as approver_role
+            FROM approvals ap
+            JOIN users u ON ap.approved_by = u.user_id
+            JOIN roles r ON u.role_id = r.role_id
+            WHERE ap.mel_result_id = ?
+            ORDER BY ap.approval_id ASC
+        ");
+        $stmt->execute([$melResultId]);
+        return $stmt->fetchAll();
+    }
 
-        // Update mel_results status
-        $stmt2 = $this->db->prepare("UPDATE mel_results SET status = 'Disetujui' WHERE mel_result_id = ?");
-        $stmt2->execute([$melResultId]);
+    public function recordDecision(
+        int $melResultId,
+        int $approvedBy,
+        string $approvalDate,
+        string $decision,
+        string $newMelStatus,
+        ?string $notes = ''
+    ): int {
+        $stmt = $this->db->prepare("
+            INSERT INTO approvals (mel_result_id, approved_by, approval_date, decision, notes)
+            VALUES (?, ?, ?, ?, ?)
+        ");
+        $stmt->execute([$melResultId, $approvedBy, $approvalDate, $decision, $notes]);
+        $id = (int)$this->db->lastInsertId();
+
+        $stmt2 = $this->db->prepare("UPDATE mel_results SET status = ? WHERE mel_result_id = ?");
+        $stmt2->execute([$newMelStatus, $melResultId]);
 
         return $id;
     }
 
+    public function approveResult(int $melResultId, int $approvedBy, string $approvalDate, ?string $notes = ''): int {
+        return $this->recordDecision($melResultId, $approvedBy, $approvalDate, 'Disetujui', 'Disetujui', $notes);
+    }
+
     public function rejectResult(int $melResultId, int $approvedBy, string $approvalDate, ?string $notes = ''): int {
-        $existing = $this->getByMelResultId($melResultId);
-        if ($existing) {
-            $stmt = $this->db->prepare("
-                UPDATE approvals
-                SET approved_by = ?, approval_date = ?, decision = 'Direvisi', notes = ?
-                WHERE mel_result_id = ?
-            ");
-            $stmt->execute([$approvedBy, $approvalDate, $notes, $melResultId]);
-            $id = $existing['approval_id'];
-        } else {
-            $stmt = $this->db->prepare("
-                INSERT INTO approvals (mel_result_id, approved_by, approval_date, decision, notes)
-                VALUES (?, ?, ?, 'Direvisi', ?)
-            ");
-            $stmt->execute([$melResultId, $approvedBy, $approvalDate, $notes]);
-            $id = (int)$this->db->lastInsertId();
-        }
-
-        // Update mel_results status
-        $stmt2 = $this->db->prepare("UPDATE mel_results SET status = 'Direvisi' WHERE mel_result_id = ?");
-        $stmt2->execute([$melResultId]);
-
-        return $id;
+        return $this->recordDecision($melResultId, $approvedBy, $approvalDate, 'Direvisi', 'Direvisi', $notes);
     }
 }
