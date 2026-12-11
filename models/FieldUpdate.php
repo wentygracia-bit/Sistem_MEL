@@ -274,5 +274,44 @@ class FieldUpdate {
         $stmt = $this->db->query("SELECT COUNT(*) FROM field_updates");
         return (int)$stmt->fetchColumn();
     }
+
+    /**
+     * Simpan rincian capaian per indikator untuk sebuah laporan lapangan.
+     */
+    public function saveIndicatorDetails(int $updateId, array $items): void {
+        if ($updateId <= 0 || empty($items)) {
+            return;
+        }
+        $stmt = $this->db->prepare("
+            INSERT INTO field_update_indicators
+            (update_id, indicator_id, indicator_type, realization_value, progress_percentage, qualitative_result)
+            VALUES (?, ?, ?, ?, ?, ?)
+        ");
+        foreach ($items as $item) {
+            $stmt->execute([
+                $updateId,
+                (int)$item['indicator_id'],
+                $item['indicator_type'] === 'Kualitatif' ? 'Kualitatif' : 'Kuantitatif',
+                (float)($item['realization_value'] ?? 0),
+                (float)($item['progress_percentage'] ?? 0),
+                $item['qualitative_result'] ?? null
+            ]);
+        }
+    }
+
+    /**
+     * Ambil rincian capaian per indikator beserta metadata indikatornya.
+     */
+    public function getIndicatorDetails(int $updateId): array {
+        $stmt = $this->db->prepare("
+            SELECT fui.*, i.indicator_name, i.target_value, i.unit, i.target_description
+            FROM field_update_indicators fui
+            JOIN indicators i ON fui.indicator_id = i.indicator_id
+            WHERE fui.update_id = ?
+            ORDER BY fui.id ASC
+        ");
+        $stmt->execute([$updateId]);
+        return $stmt->fetchAll();
+    }
 }
 

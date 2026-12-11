@@ -4,6 +4,13 @@
 // Digunakan di: Pelaporan Lapangan, Proyek & Kegiatan (Index & Detail)
 
 $modalActivities = $activities ?? ($fieldActivities ?? []);
+$modalActivityIds = array_map(fn($a) => (int)($a['activity_id'] ?? 0), $modalActivities);
+$modalIndicatorsByActivity = [];
+if (!empty($modalActivityIds)) {
+    require_once __DIR__ . '/../../models/Indicator.php';
+    $modalIndModel = new Indicator();
+    $modalIndicatorsByActivity = $modalIndModel->getGroupedByActivityIds($modalActivityIds);
+}
 $rawUri = $_SERVER['REQUEST_URI'] ?? '/field-updates';
 if (!empty(BASE_URL) && strpos($rawUri, BASE_URL) === 0) {
     $currentRedirectUrl = substr($rawUri, strlen(BASE_URL));
@@ -64,9 +71,19 @@ if (!empty(BASE_URL) && strpos($rawUri, BASE_URL) === 0) {
                 <input type="date" name="update_date" value="<?= date('Y-m-d') ?>" class="form-control" required>
             </div>
 
-            <!-- Input Angka Capaian & Akumulasi Persentase Otomatis Sistem -->
+            <!-- Input Indikator Capaian (Menyesuaikan Kuantitatif / Kualitatif dari Staf MEL) -->
             <div class="form-group" style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-size: 0.82rem; font-weight: 700; color: #334155;">
+                        <i class="fa-solid fa-sliders" style="color: var(--primary-dark);"></i> Indikator Capaian Kegiatan
+                    </span>
+                    <span id="submit_indicator_type_badge" class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.75rem; padding: 3px 10px;">
+                        Kuantitatif
+                    </span>
+                </div>
+
+                <!-- Mode Kuantitatif -->
+                <div id="submit_quant_container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center;">
                     <div>
                         <label class="form-label" style="margin-bottom: 4px; font-weight: 600;">
                             Realisasi Angka Capaian * 
@@ -95,6 +112,17 @@ if (!empty(BASE_URL) && strpos($rawUri, BASE_URL) === 0) {
                         </div>
                     </div>
                 </div>
+
+                <!-- Mode Kualitatif (Fallback jika belum ada rincian indikator) -->
+                <div id="submit_qual_container" style="display: none; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: var(--radius-sm); padding: 12px 14px; color: #6b21a8; font-size: 0.82rem; line-height: 1.5;">
+                    <div style="font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-comment-dots"></i> Indikator Kualitatif (Deskriptif)
+                    </div>
+                    Kegiatan ini ditetapkan sebagai <strong>Kualitatif</strong> oleh Staf MEL. Anda tidak perlu menginput angka target; silakan jelaskan capaian, temuan, atau hasil kualitatif secara lengkap pada kolom <strong>Deskripsi &amp; Hasil Lapangan</strong> di bawah.
+                </div>
+
+                <!-- Container Multi-Indikator Dinamis (1 atau lebih indikator dari Staf MEL) -->
+                <div id="submit_dynamic_indicators_container" style="display: none; flex-direction: column; gap: 12px;"></div>
             </div>
 
             <!-- BAGIAN UPLOAD BUKTI GAMBAR & DOKUMEN PENDUKUNG (OPSIONAL & BISA LEBIH DARI SATU) -->
@@ -191,15 +219,28 @@ if (!empty(BASE_URL) && strpos($rawUri, BASE_URL) === 0) {
 
 <script>
 // Data kegiatan untuk autocomplete modal input laporan
-window.availableActivitiesData = <?= json_encode(array_map(function($a) {
+window.availableActivitiesData = <?= json_encode(array_map(function($a) use ($modalIndicatorsByActivity) {
+    $aid = (int)$a['activity_id'];
+    $inds = $modalIndicatorsByActivity[$aid] ?? [];
     return [
-        'id' => (int)$a['activity_id'],
+        'id' => $aid,
         'name' => (string)$a['activity_name'],
         'project_name' => (string)($a['project_name'] ?? ''),
         'project_code' => (string)($a['project_code'] ?? ''),
         'location' => (string)($a['location'] ?? ''),
         'total_target' => (float)($a['total_target'] ?? 0),
-        'unit' => (string)($a['unit'] ?? 'Satuan')
+        'unit' => (string)($a['unit'] ?? 'Satuan'),
+        'activity_type' => (string)($a['activity_type'] ?? 'Kuantitatif'),
+        'indicators' => array_map(function($ind) {
+            return [
+                'indicator_id' => (int)$ind['indicator_id'],
+                'indicator_name' => (string)$ind['indicator_name'],
+                'activity_type' => (string)($ind['activity_type'] ?? 'Kuantitatif'),
+                'target_value' => (float)($ind['target_value'] ?? 0),
+                'unit' => (string)($ind['unit'] ?? 'Satuan'),
+                'target_description' => (string)($ind['target_description'] ?? '')
+            ];
+        }, $inds)
     ];
 }, $modalActivities), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
@@ -406,8 +447,11 @@ window.openSubmitReportModalForActivity = function(act) {
                 project_name: act.project_name || '',
                 project_code: act.project_code || '',
                 total_target: parseFloat(act.total_target) || 0,
-                unit: act.unit || 'Satuan'
+                unit: act.unit || 'Satuan',
+                activity_type: act.activity_type || 'Kuantitatif'
             });
+        } else {
+            found.activity_type = act.activity_type || found.activity_type || 'Kuantitatif';
         }
     }
 
@@ -459,13 +503,167 @@ document.addEventListener('DOMContentLoaded', function() {
         recalculateProgress();
     };
 
+    function renderDynamicIndicators(indicators) {
+        const dynContainer = document.getElementById('submit_dynamic_indicators_container');
+        if (!dynContainer) return;
+        dynContainer.innerHTML = '';
+
+        indicators.forEach(function(ind, idx) {
+            const isQual = (ind.activity_type || 'Kuantitatif').toLowerCase() === 'kualitatif';
+            const card = document.createElement('div');
+            card.style.cssText = 'background: #ffffff; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 12px 14px;';
+
+            const badgeHtml = isQual
+                ? '<span class="badge" style="background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; font-size: 0.7rem; padding: 2px 8px;">Kualitatif</span>'
+                : '<span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.7rem; padding: 2px 8px;">Kuantitatif</span>';
+
+            if (isQual) {
+                const targetDescHtml = ind.target_description
+                    ? `<div style="font-size: 0.75rem; color: #64748b; margin-bottom: 6px;">Target Kualitatif: <em>${escapeHtml(ind.target_description)}</em></div>`
+                    : '';
+                card.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;">
+                        <strong style="font-size: 0.84rem; color: #1e293b;">${idx + 1}. ${escapeHtml(ind.indicator_name)}</strong>
+                        ${badgeHtml}
+                    </div>
+                    ${targetDescHtml}
+                    <label class="form-label" style="font-size: 0.78rem; font-weight: 600; margin-bottom: 4px;">Deskripsi Hasil Capaian Kualitatif *</label>
+                    <textarea name="indicators[${ind.indicator_id}][qualitative_result]" class="form-control" rows="2" placeholder="Jelaskan hasil capaian, perkembangan, atau temuan kualitatif..." required></textarea>
+                `;
+            } else {
+                const targetVal = parseFloat(ind.target_value) || 0;
+                const unitText = ind.unit || 'Satuan';
+                card.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
+                        <strong style="font-size: 0.84rem; color: #1e293b;">${idx + 1}. ${escapeHtml(ind.indicator_name)}</strong>
+                        ${badgeHtml}
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center;">
+                        <div>
+                            <label class="form-label" style="font-size: 0.78rem; font-weight: 600; margin-bottom: 4px;">
+                                Realisasi Capaian * <span style="font-weight: 500; color: var(--text-muted);">(${escapeHtml(unitText)})</span>
+                            </label>
+                            <input type="number" step="any" min="0" name="indicators[${ind.indicator_id}][realization_value]" class="form-control dyn-quant-input" data-target="${targetVal}" data-ind-id="${ind.indicator_id}" placeholder="Masukkan angka" required>
+                        </div>
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 8px 12px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: #475569;">
+                                <span>Capaian:</span>
+                                <span id="dyn_pct_${ind.indicator_id}" style="font-weight: 800; color: #1e330c;">0%</span>
+                            </div>
+                            <div class="progress-bar-bg" style="height: 5px; margin-top: 4px; background-color: #e2e8f0;">
+                                <div id="dyn_bar_${ind.indicator_id}" class="progress-bar-fill" style="width: 0%; transition: width 0.2s ease;"></div>
+                            </div>
+                            <div style="font-size: 0.7rem; color: #64748b; margin-top: 4px;">
+                                Target: <strong>${targetVal.toLocaleString('id-ID')} ${escapeHtml(unitText)}</strong>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            dynContainer.appendChild(card);
+        });
+
+        dynContainer.querySelectorAll('.dyn-quant-input').forEach(function(inp) {
+            inp.addEventListener('input', function() {
+                const indId = this.getAttribute('data-ind-id');
+                const target = parseFloat(this.getAttribute('data-target')) || 0;
+                const val = parseFloat(this.value) || 0;
+                let pct = target > 0 ? (val / target) * 100 : (val > 0 ? 100 : 0);
+                pct = Math.min(100, Math.max(0, pct));
+                const pctEl = document.getElementById('dyn_pct_' + indId);
+                const barEl = document.getElementById('dyn_bar_' + indId);
+                if (pctEl) pctEl.textContent = (pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)) + '%';
+                if (barEl) barEl.style.width = pct + '%';
+            });
+        });
+    }
+
     function recalculateProgress() {
+        const typeBadge = document.getElementById('submit_indicator_type_badge');
+        const quantContainer = document.getElementById('submit_quant_container');
+        const qualContainer = document.getElementById('submit_qual_container');
+        const dynContainer = document.getElementById('submit_dynamic_indicators_container');
+
         if (!currentSelectedActivity) {
+            if (typeBadge) {
+                typeBadge.textContent = 'Kuantitatif';
+                typeBadge.style.background = '#e0f2fe';
+                typeBadge.style.color = '#0369a1';
+                typeBadge.style.borderColor = '#bae6fd';
+            }
+            if (quantContainer) quantContainer.style.display = 'grid';
+            if (qualContainer) qualContainer.style.display = 'none';
+            if (dynContainer) { dynContainer.style.display = 'none'; dynContainer.innerHTML = ''; }
+            if (realizationInput) realizationInput.required = true;
             if (percentText) percentText.textContent = '0%';
             if (percentBar) percentBar.style.width = '0%';
             if (targetInfoText) targetInfoText.textContent = 'Pilih kegiatan terlebih dahulu';
             if (unitBadge) unitBadge.textContent = '(Satuan)';
             return;
+        }
+
+        const inds = Array.isArray(currentSelectedActivity.indicators) ? currentSelectedActivity.indicators : [];
+        if (inds.length > 0) {
+            if (quantContainer) quantContainer.style.display = 'none';
+            if (qualContainer) qualContainer.style.display = 'none';
+            if (realizationInput) { realizationInput.required = false; realizationInput.value = '0'; }
+
+            const hasQuant = inds.some(i => (i.activity_type || 'Kuantitatif').toLowerCase() === 'kuantitatif');
+            const hasQual = inds.some(i => (i.activity_type || 'Kuantitatif').toLowerCase() === 'kualitatif');
+            if (typeBadge) {
+                if (hasQuant && hasQual) {
+                    typeBadge.textContent = inds.length + ' Indikator (Campuran)';
+                    typeBadge.style.background = '#fef3c7';
+                    typeBadge.style.color = '#92400e';
+                    typeBadge.style.borderColor = '#fde68a';
+                } else if (hasQual) {
+                    typeBadge.textContent = inds.length > 1 ? inds.length + ' Indikator (Kualitatif)' : 'Kualitatif';
+                    typeBadge.style.background = '#f3e8ff';
+                    typeBadge.style.color = '#7e22ce';
+                    typeBadge.style.borderColor = '#e9d5ff';
+                } else {
+                    typeBadge.textContent = inds.length > 1 ? inds.length + ' Indikator (Kuantitatif)' : 'Kuantitatif';
+                    typeBadge.style.background = '#e0f2fe';
+                    typeBadge.style.color = '#0369a1';
+                    typeBadge.style.borderColor = '#bae6fd';
+                }
+            }
+            if (dynContainer) {
+                dynContainer.style.display = 'flex';
+                renderDynamicIndicators(inds);
+            }
+            return;
+        }
+
+        if (dynContainer) { dynContainer.style.display = 'none'; dynContainer.innerHTML = ''; }
+
+        const actType = (currentSelectedActivity.activity_type || 'Kuantitatif').toLowerCase();
+        const isQualitative = (actType === 'kualitatif');
+
+        if (isQualitative) {
+            if (typeBadge) {
+                typeBadge.textContent = 'Kualitatif';
+                typeBadge.style.background = '#f3e8ff';
+                typeBadge.style.color = '#7e22ce';
+                typeBadge.style.borderColor = '#e9d5ff';
+            }
+            if (quantContainer) quantContainer.style.display = 'none';
+            if (qualContainer) qualContainer.style.display = 'block';
+            if (realizationInput) {
+                realizationInput.required = false;
+                realizationInput.value = '0';
+            }
+            return;
+        } else {
+            if (typeBadge) {
+                typeBadge.textContent = 'Kuantitatif';
+                typeBadge.style.background = '#e0f2fe';
+                typeBadge.style.color = '#0369a1';
+                typeBadge.style.borderColor = '#bae6fd';
+            }
+            if (quantContainer) quantContainer.style.display = 'grid';
+            if (qualContainer) qualContainer.style.display = 'none';
+            if (realizationInput) realizationInput.required = true;
         }
 
         const target = parseFloat(currentSelectedActivity.total_target) || 0;

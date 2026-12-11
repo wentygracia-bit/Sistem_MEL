@@ -192,16 +192,73 @@ class FieldUpdateController {
         }
 
         $updateDate = $_POST['update_date'] ?? date('Y-m-d');
+        $postedIndicators = $_POST['indicators'] ?? null;
+        $indicatorDetails = [];
         $realizationValue = !empty($_POST['realization_value']) ? (float)$_POST['realization_value'] : 0.0;
-        
-        // Akumulasi / perhitungan otomatis persentase capaian oleh sistem
-        $totalTarget = (float)($activityData['total_target'] ?? 0);
-        if ($totalTarget > 0) {
-            $calcPercent = ($realizationValue / $totalTarget) * 100.0;
-            $progressPercentage = round(max(0.0, min(100.0, $calcPercent)), 1);
+        $progressPercentage = 0.0;
+
+        if (is_array($postedIndicators) && !empty($postedIndicators)) {
+            $indicatorModel = new Indicator();
+            $actIndicators = $indicatorModel->getGroupedByActivityIds([$activityId])[$activityId] ?? [];
+            $quantCount = 0;
+            $quantSumRealization = 0.0;
+            $quantSumPercent = 0.0;
+
+            foreach ($actIndicators as $ind) {
+                $indId = (int)$ind['indicator_id'];
+                if (!isset($postedIndicators[$indId])) {
+                    continue;
+                }
+                $indInput = $postedIndicators[$indId];
+                $indType = ($ind['activity_type'] ?? 'Kuantitatif') === 'Kualitatif' ? 'Kualitatif' : 'Kuantitatif';
+
+                if ($indType === 'Kuantitatif') {
+                    $val = isset($indInput['realization_value']) && $indInput['realization_value'] !== ''
+                        ? max(0.0, (float)$indInput['realization_value'])
+                        : 0.0;
+                    $target = (float)($ind['target_value'] ?? 0);
+                    $pct = $target > 0 ? round(max(0.0, min(100.0, ($val / $target) * 100.0)), 1) : ($val > 0 ? 100.0 : 0.0);
+
+                    $quantCount++;
+                    $quantSumRealization += $val;
+                    $quantSumPercent += $pct;
+
+                    $indicatorDetails[] = [
+                        'indicator_id' => $indId,
+                        'indicator_type' => 'Kuantitatif',
+                        'realization_value' => $val,
+                        'progress_percentage' => $pct,
+                        'qualitative_result' => null
+                    ];
+                } else {
+                    $qualText = trim((string)($indInput['qualitative_result'] ?? ''));
+                    $indicatorDetails[] = [
+                        'indicator_id' => $indId,
+                        'indicator_type' => 'Kualitatif',
+                        'realization_value' => 0.0,
+                        'progress_percentage' => 0.0,
+                        'qualitative_result' => $qualText
+                    ];
+                }
+            }
+
+            if ($quantCount > 0) {
+                $realizationValue = $quantSumRealization;
+                $progressPercentage = round($quantSumPercent / $quantCount, 1);
+            }
         } else {
-            // Jika kegiatan belum memiliki target terdefinisi atau target = 0
-            $progressPercentage = $realizationValue > 0 ? 100.0 : 0.0;
+            // Fallback mode 1 nilai (jika kegiatan belum punya indikator atau form lama)
+            $totalTarget = (float)($activityData['total_target'] ?? 0);
+            $actType = $activityData['activity_type'] ?? 'Kuantitatif';
+            if ($actType === 'Kualitatif') {
+                $realizationValue = 0.0;
+                $progressPercentage = 0.0;
+            } elseif ($totalTarget > 0) {
+                $calcPercent = ($realizationValue / $totalTarget) * 100.0;
+                $progressPercentage = round(max(0.0, min(100.0, $calcPercent)), 1);
+            } else {
+                $progressPercentage = $realizationValue > 0 ? 100.0 : 0.0;
+            }
         }
 
         $description = trim($_POST['description'] ?? '');
@@ -226,6 +283,9 @@ class FieldUpdateController {
                 $evidenceFileName,
                 $status
             );
+            if ($newId > 0 && !empty($indicatorDetails)) {
+                $updateModel->saveIndicatorDetails($newId, $indicatorDetails);
+            }
 
             // Notify Project Leader & MEL Staff only if submitted for verification
             if ($status === 'Diajukan') {

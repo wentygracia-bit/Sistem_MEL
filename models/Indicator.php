@@ -49,4 +49,22 @@ class Indicator {
         $stmt = $this->db->prepare("DELETE FROM indicators WHERE indicator_id = ?");
         return $stmt->execute([$indicatorId]);
     }
+
+    /**
+     * Ambil semua indikator yang dikelompokkan berdasarkan activity_id.
+     */
+    public function getGroupedByActivityIds(array $activityIds): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $activityIds), fn($id) => $id > 0)));
+        if (empty($ids)) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->db->prepare("SELECT * FROM indicators WHERE activity_id IN ($placeholders) ORDER BY indicator_id ASC");
+        $stmt->execute($ids);
+        $grouped = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $grouped[(int)$row['activity_id']][] = $row;
+        }
+        return $grouped;
+    }
 }

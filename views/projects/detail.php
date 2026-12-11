@@ -319,7 +319,8 @@ $indModel = new Indicator();
                                 "project_name" => $project["project_name"],
                                 "project_code" => $project["project_code"],
                                 "total_target" => (float)($act["total_target"] ?? 0),
-                                "unit" => $act["unit"] ?? "Satuan"
+                                "unit" => $act["unit"] ?? "Satuan",
+                                "activity_type" => $act["activity_type"] ?? "Kuantitatif"
                             ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' title="Input Laporan Baru untuk Kegiatan Ini">
                                 <i class="fa-solid fa-plus"></i> Input Laporan
                             </button>
