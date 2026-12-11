@@ -31,7 +31,7 @@ $indModel = new Indicator();
         <div style="background: #f8fafc; padding: 14px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: right;">
             <div style="font-size: 0.75rem; color: var(--text-muted);">Periode Program</div>
             <div style="font-weight: 700; font-size: 0.9rem; color: #1e293b;">
-                <?= $project['start_date'] ? date('d M Y', strtotime($project['start_date'])) : '-' ?> s/d <?= $project['end_date'] ? date('d M Y', strtotime($project['end_date'])) : '-' ?>
+                <?= Project::formatMonthYear($project['start_date'] ?? null) ?> - <?= Project::formatMonthYear($project['end_date'] ?? null) ?>
             </div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;">Dibuat oleh: <?= htmlspecialchars($project['creator_name'] ?? 'Sistem') ?></div>
         </div>
@@ -97,7 +97,7 @@ $indModel = new Indicator();
         <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border-color);">
             <form action="<?= BASE_URL ?>/projects/add-member" method="POST" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
                 <input type="hidden" name="project_id" value="<?= $project['project_id'] ?>">
-                <div style="flex: 2; min-width: 180px;">
+                <div style="flex: 2; min-width: 160px;">
                     <label class="form-label" style="font-size: 0.78rem;">Pilih Anggota</label>
                     <select name="user_id" id="addMemberUserSelect" class="form-control" onchange="syncMemberRole('addMemberUserSelect', 'addMemberRoleInput')" required>
                         <?php foreach ($allUsers as $u): ?>

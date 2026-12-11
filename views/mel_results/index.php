@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../layouts/header.php';
 $isDirector = ((int)$currentUser['role_id'] === 4);
+$isPL       = ((int)$currentUser['role_id'] === 3);
+$isReviewer = ($isDirector || $isPL);
 $exportQuery = http_build_query(array_filter([
     'search'     => $_GET['search'] ?? '',
     'project_id' => $_GET['project_id'] ?? '',
@@ -18,7 +20,10 @@ $renderStatusBadge = static function (string $status): string {
     if ($status === 'Draf') {
         return '<span class="badge" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;"><i class="fa-solid fa-file-pen"></i> Draf</span>';
     }
-    return '<span class="badge badge-warning"><i class="fa-solid fa-hourglass-half"></i> Menunggu Persetujuan</span>';
+    if ($status === 'Menunggu PL') {
+        return '<span class="badge badge-warning"><i class="fa-solid fa-user-clock"></i> Menunggu PL</span>';
+    }
+    return '<span class="badge badge-warning"><i class="fa-solid fa-hourglass-half"></i> Menunggu Direktur</span>';
 };
 ?>
 
@@ -27,12 +32,14 @@ $renderStatusBadge = static function (string $status): string {
         <div>
             <h2 class="card-title">
                 <i class="fa-solid fa-chart-bar" style="color: var(--primary-dark);"></i>
-                <?= $isDirector ? 'Pemeriksaan & Pengesahan Rekap MEL' : 'Penyusunan Rekap MEL' ?>
+                <?= $isDirector ? 'Pemeriksaan & Pengesahan Rekap MEL' : ($isPL ? 'Pemeriksaan Rekap MEL (Project Leader)' : 'Penyusunan Rekap MEL') ?>
             </h2>
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
                 <?= $isDirector
-                    ? 'Daftar Rekap MEL yang telah dikirim oleh Staf MEL untuk diperiksa, disetujui, atau diminta revisi.'
-                    : 'Susun rekap capaian proyek berdasarkan data aktual, periksa hasilnya, lalu kirimkan ke Direktur.' ?>
+                    ? 'Daftar Rekap MEL yang telah disetujui Project Leader untuk diperiksa dan disahkan.'
+                    : ($isPL
+                        ? 'Daftar Rekap MEL proyek Anda dari Staf MEL untuk diperiksa sebelum diteruskan ke Direktur.'
+                        : 'Susun rekap capaian proyek berdasarkan data aktual, periksa hasilnya, lalu kirimkan ke Project Leader.') ?>
             </div>
         </div>
 
@@ -52,11 +59,12 @@ $renderStatusBadge = static function (string $status): string {
                     <?php endforeach; ?>
                 </select>
 
-                <?php if (!$isDirector): ?>
-                    <select name="status" class="form-control" style="width: 165px; height: 38px;" onchange="this.form.submit()">
+                <?php if (!$isReviewer): ?>
+                    <select name="status" class="form-control" style="width: 175px; height: 38px;" onchange="this.form.submit()">
                         <option value="">Semua Status</option>
                         <option value="Draf" <?= (($_GET['status'] ?? '') === 'Draf') ? 'selected' : '' ?>>Draf</option>
-                        <option value="Diajukan" <?= (($_GET['status'] ?? '') === 'Diajukan') ? 'selected' : '' ?>>Menunggu Persetujuan</option>
+                        <option value="Menunggu PL" <?= (($_GET['status'] ?? '') === 'Menunggu PL') ? 'selected' : '' ?>>Menunggu PL</option>
+                        <option value="Diajukan" <?= (($_GET['status'] ?? '') === 'Diajukan') ? 'selected' : '' ?>>Menunggu Direktur</option>
                         <option value="Direvisi" <?= (($_GET['status'] ?? '') === 'Direvisi') ? 'selected' : '' ?>>Perlu Revisi</option>
                         <option value="Disetujui" <?= (($_GET['status'] ?? '') === 'Disetujui') ? 'selected' : '' ?>>Disetujui</option>
                     </select>
@@ -72,7 +80,7 @@ $renderStatusBadge = static function (string $status): string {
                 <i class="fa-solid fa-file-excel" style="color: #15803d;"></i> Excel
             </a>
 
-            <?php if (!$isDirector && AuthHelper::isMelRole($currentUser['role_id'])): ?>
+            <?php if (!$isReviewer && AuthHelper::isMelRole($currentUser['role_id'])): ?>
                 <button type="button" onclick="toggleModal('modalCreateMEL')" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;">
                     <i class="fa-solid fa-plus"></i> Buat Rekap Baru
                 </button>
@@ -80,17 +88,22 @@ $renderStatusBadge = static function (string $status): string {
         </div>
     </div>
 
-    <?php if ($isDirector): ?>
-        <!-- TAMPILAN KHUSUS DIREKTUR: DIKELOMPOKKAN PER STATUS -->
+    <?php if ($isReviewer): ?>
+        <!-- TAMPILAN KHUSUS PROJECT LEADER & DIREKTUR: DIKELOMPOKKAN PER STATUS -->
         <?php
-        $directorGroups = [
-            ['title' => 'Menunggu Persetujuan', 'items' => $pendingList,  'color' => '#b45309', 'bg' => '#fefce8', 'icon' => 'fa-hourglass-half'],
-            ['title' => 'Perlu Revisi',         'items' => $revisionList, 'color' => '#b91c1c', 'bg' => '#fff1f2', 'icon' => 'fa-rotate-left'],
-            ['title' => 'Disetujui',            'items' => $approvedList, 'color' => '#15803d', 'bg' => '#f0fdf4', 'icon' => 'fa-circle-check'],
-        ];
+        $reviewerGroups = $isPL
+            ? [
+                ['title' => 'Menunggu Persetujuan Anda',          'items' => $pendingList,  'color' => '#b45309', 'bg' => '#fefce8', 'icon' => 'fa-hourglass-half'],
+                ['title' => 'Perlu Revisi',                       'items' => $revisionList, 'color' => '#b91c1c', 'bg' => '#fff1f2', 'icon' => 'fa-rotate-left'],
+                ['title' => 'Diteruskan ke Direktur / Disetujui', 'items' => $approvedList, 'color' => '#15803d', 'bg' => '#f0fdf4', 'icon' => 'fa-circle-check'],
+            ]
+            : [
+                ['title' => 'Menunggu Persetujuan', 'items' => $pendingList,  'color' => '#b45309', 'bg' => '#fefce8', 'icon' => 'fa-hourglass-half'],
+                ['title' => 'Disetujui',            'items' => $approvedList, 'color' => '#15803d', 'bg' => '#f0fdf4', 'icon' => 'fa-circle-check'],
+            ];
         ?>
         <div style="padding: 16px; display: flex; flex-direction: column; gap: 20px;">
-            <?php foreach ($directorGroups as $grp): ?>
+            <?php foreach ($reviewerGroups as $grp): ?>
                 <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden;">
                     <div style="padding: 10px 16px; background: <?= $grp['bg'] ?>; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                         <strong style="color: <?= $grp['color'] ?>; font-size: 0.92rem;">
@@ -246,7 +259,7 @@ $renderStatusBadge = static function (string $status): string {
     <?php endif; ?>
 </div>
 
-<?php if (!$isDirector && AuthHelper::isMelRole($currentUser['role_id'])): ?>
+<?php if (!$isReviewer && AuthHelper::isMelRole($currentUser['role_id'])): ?>
 <!-- Modal Buat Rekap Baru (Pilih Proyek & Periode, otomatis tarik data aktual) -->
 <div id="modalCreateMEL" class="modal" style="display: none;">
     <div class="modal-content" style="max-width: 520px; width: 92%;">

@@ -683,10 +683,8 @@ $formatIndoMonthYear = static function (?string $dateStr): string {
             </h1>
 
             <p class="hero-description">
-                Sistem MEL YNKI menyajikan informasi mengenai pelaksanaan
-                program, hasil monitoring dan evaluasi, serta capaian yang
-                telah disahkan untuk mendukung transparansi dan akuntabilitas
-                kepada publik.
+                Sistem MEL YNKI menyajikan informasi mengenai pelaksanaan program, hasil monitoring 
+                dan evaluasi, serta capaian indikator perubahan yang telah tervalidasi untuk mendukung transparansi, pembelajaran, dan akuntabilitas kepada publik.
             </p>
 
             <div class="hero-actions">

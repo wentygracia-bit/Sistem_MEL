@@ -228,8 +228,8 @@ require_once __DIR__ . '/../layouts/header.php';
                             </td>
                             <td>
                                 <div style="font-size: 0.85rem;">
-                                    <?= $p['start_date'] ? date('d/m/Y', strtotime($p['start_date'])) : '-' ?> - 
-                                    <?= $p['end_date'] ? date('d/m/Y', strtotime($p['end_date'])) : '-' ?>
+                                    <?= Project::formatMonthYear($p['start_date'] ?? null) ?> -
+                                    <?= Project::formatMonthYear($p['end_date'] ?? null) ?>
                                 </div>
                             </td>
                             <td class="text-center">

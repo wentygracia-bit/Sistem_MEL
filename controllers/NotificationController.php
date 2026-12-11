@@ -70,7 +70,11 @@ class NotificationController {
                         } else {
                             $redirect = '/mel-results';
                         }
-                    } elseif ($notif['notification_type'] === 'Keputusan Direktur') {
+                    } elseif (
+                        str_contains((string)($notif['notification_type'] ?? ''), 'Rekap MEL') ||
+                        str_contains((string)($notif['notification_type'] ?? ''), 'Revisi Direktur') ||
+                        in_array((string)($notif['notification_type'] ?? ''), ['Pengesahan MEL', 'Revisi Hasil MEL Diajukan Ulang', 'Keputusan Direktur'], true)
+                    ) {
                         $stmt = $db->prepare("
                             SELECT mel_result_id FROM mel_results 
                             WHERE activity_id = ? 
@@ -79,11 +83,7 @@ class NotificationController {
                         ");
                         $stmt->execute([$notif['activity_id']]);
                         $melId = $stmt->fetchColumn();
-                        if ($melId) {
-                            $redirect = '/mel-results/detail?id=' . $melId;
-                        } else {
-                            $redirect = '/mel-results';
-                        }
+                        $redirect = $melId ? ('/mel-results/detail?id=' . $melId) : '/mel-results';
                     } elseif ($notif['notification_type'] === 'Permintaan Perbaikan' || $notif['notification_type'] === 'Tanggapan Perbaikan') {
                         $stmt = $db->prepare("
                             SELECT cr.correction_id 

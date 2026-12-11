@@ -1,8 +1,11 @@
 <?php
 require_once __DIR__ . '/../layouts/header.php';
 $isStaff    = AuthHelper::isMelRole($currentUser['role_id']);
+$isPL       = ((int)$currentUser['role_id'] === 3);
 $isDirector = ((int)$currentUser['role_id'] === 4);
+$isReviewer = ($isPL || $isDirector);
 $canEdit    = $isStaff && in_array($result['status'], ['Draf', 'Direvisi', 'Ditolak'], true);
+$canDecide  = ($isPL && $result['status'] === 'Menunggu PL') || ($isDirector && $result['status'] === 'Diajukan');
 
 $rawSummary = $result['result_summary'] ?? '';
 $parsedCapaian = $parsedKendala = $parsedStrategi = $parsedTindakLanjut = '';
@@ -26,11 +29,13 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
             <span style="font-size: 0.85rem; font-weight: 700; color: #b91c1c;">Status: Perlu Revisi</span>
         <?php elseif ($result['status'] === 'Draf'): ?>
             <span style="font-size: 0.85rem; font-weight: 700; color: #475569;">Status: Draf</span>
+        <?php elseif ($result['status'] === 'Menunggu PL'): ?>
+            <span style="font-size: 0.85rem; font-weight: 700; color: #b45309;">Status: Menunggu PL</span>
         <?php else: ?>
-            <span style="font-size: 0.85rem; font-weight: 700; color: #b45309;">Status: Menunggu Persetujuan</span>
+            <span style="font-size: 0.85rem; font-weight: 700; color: #b45309;">Status: Menunggu Direktur</span>
         <?php endif; ?>
 
-        <?php if ($isStaff || $isDirector): ?>
+        <?php if ($isStaff || $isReviewer): ?>
             <a href="<?= BASE_URL ?>/mel-results/export-pdf?id=<?= $result['mel_result_id'] ?>" target="_blank" class="btn btn-secondary btn-sm" title="Cetak / Unduh PDF">
                 <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> PDF
             </a>
@@ -54,7 +59,27 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
     </div>
 <?php endif; ?>
 
-<div class="<?= $isDirector ? 'grid-cols-2' : '' ?>">
+<style>
+.rekap-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+}
+@media (min-width: 992px) {
+    .rekap-detail-grid.is-reviewer {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        align-items: start;
+    }
+    .rekap-sticky-panel {
+        position: sticky;
+        top: 85px;
+        align-self: start;
+        height: fit-content;
+    }
+}
+</style>
+
+<div class="rekap-detail-grid <?= $isReviewer ? 'is-reviewer' : '' ?>">
     <!-- Konten Utama Rekap -->
     <div>
         <!-- BAGIAN A: HASIL REKAP OTOMATIS -->
@@ -264,7 +289,7 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
                             </button>
                         <?php endif; ?>
                         <button type="submit" name="action_type" value="send_to_director" class="btn btn-primary">
-                            <i class="fa-solid fa-paper-plane"></i> <?= $result['status'] === 'Draf' ? 'Kirim ke Direktur' : 'Kirim Ulang ke Direktur' ?>
+                            <i class="fa-solid fa-paper-plane"></i> <?= $result['status'] === 'Draf' ? 'Kirim ke Project Leader' : 'Kirim Ulang ke Project Leader' ?>
                         </button>
                     </div>
                 </form>
@@ -281,51 +306,60 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
         </div>
     </div>
 
-    <?php if ($isDirector): ?>
-        <!-- Kolom Kanan Khusus Direktur: Pengesahan Direktur -->
-        <div>
+    <?php if ($isReviewer): ?>
+        <!-- Kolom Kanan Khusus Project Leader & Direktur: Riwayat & Keputusan -->
+        <div class="rekap-sticky-panel">
             <div class="card" style="border: 2px solid <?= $result['status'] === 'Disetujui' ? 'var(--primary)' : 'var(--border-color)' ?>;">
                 <div class="card-header">
-                    <h2 class="card-title"><i class="fa-solid fa-signature" style="color: var(--primary-dark);"></i> Pengesahan Direktur</h2>
+                    <h2 class="card-title"><i class="fa-solid fa-signature" style="color: var(--primary-dark);"></i> <?= $isPL ? 'Persetujuan Project Leader' : 'Pengesahan Direktur' ?></h2>
                 </div>
 
-                <?php if (!empty($result['approval_decision'])): ?>
-                    <div style="background: <?= $result['approval_decision'] === 'Disetujui' ? '#f4faeb' : '#fff1f2' ?>; border: 1px solid <?= $result['approval_decision'] === 'Disetujui' ? '#b5ce88' : '#fecdd3' ?>; border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                            <span class="badge <?= $result['approval_decision'] === 'Disetujui' ? 'badge-success' : 'badge-danger' ?>" style="font-size: 0.88rem; padding: 5px 12px;">
-                                <i class="fa-solid fa-stamp"></i> <?= htmlspecialchars($result['approval_decision'] === 'Direvisi' ? 'Perlu Revisi' : $result['approval_decision']) ?>
-                            </span>
-                            <span style="font-size: 0.8rem; color: var(--text-muted);"><?= date('d F Y', strtotime($result['approval_date'])) ?></span>
-                        </div>
-                        <div style="font-size: 0.82rem; color: var(--text-muted);">Oleh: <strong><?= htmlspecialchars($result['approver_name']) ?></strong> (Direktur)</div>
-                        <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; margin-bottom: 4px;">Catatan Direktur:</div>
-                        <div style="background: #fff; padding: 10px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 0.88rem; color: #1e293b;">
-                            <?= nl2br(htmlspecialchars($result['approval_notes'] ?: 'Tidak ada catatan.')) ?>
-                        </div>
+                <?php if (!empty($approvalHistory)): ?>
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+                        <?php foreach ($approvalHistory as $hist):
+                            $isOk = in_array($hist['decision'], ['Disetujui', 'Disetujui PL'], true);
+                        ?>
+                            <div style="background: <?= $isOk ? '#f4faeb' : '#fff1f2' ?>; border: 1px solid <?= $isOk ? '#b5ce88' : '#fecdd3' ?>; border-radius: var(--radius-sm); padding: 12px 14px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <span class="badge <?= $isOk ? 'badge-success' : 'badge-danger' ?>">
+                                        <i class="fa-solid fa-stamp"></i> <?= htmlspecialchars($hist['decision']) ?>
+                                    </span>
+                                    <span style="font-size: 0.78rem; color: var(--text-muted);"><?= date('d M Y', strtotime($hist['approval_date'])) ?></span>
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">
+                                    Oleh: <strong><?= htmlspecialchars($hist['approver_name']) ?></strong> (<?= htmlspecialchars($hist['approver_role']) ?>)
+                                </div>
+                                <?php if (!empty($hist['notes'])): ?>
+                                    <div style="background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 0.84rem; color: #1e293b; margin-top: 6px;">
+                                        <?= nl2br(htmlspecialchars($hist['notes'])) ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                 <?php else: ?>
                     <div style="padding: 14px; background: #fefce8; border: 1px solid #fef08a; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.86rem; color: #854d0e;">
-                        <i class="fa-solid fa-clock" style="color: #ca8a04;"></i> Rekap ini menunggu pemeriksaan dan keputusan Direktur.
+                        <i class="fa-solid fa-clock" style="color: #ca8a04;"></i> Rekap ini menunggu pemeriksaan dan keputusan.
                     </div>
                 <?php endif; ?>
 
-                <?php if ($result['status'] !== 'Disetujui'): ?>
+                <?php if ($canDecide): ?>
                     <div style="margin-top: 10px; padding-top: 16px; border-top: 1px dashed var(--border-color);">
-                        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px;"><i class="fa-solid fa-pen-nib"></i> Keputusan Direktur</h3>
-                        <form action="<?= BASE_URL ?>/mel-results/approve" method="POST" id="directorDecisionForm">
+                        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px;"><i class="fa-solid fa-pen-nib"></i> <?= $isPL ? 'Keputusan Project Leader' : 'Keputusan Direktur' ?></h3>
+                        <form action="<?= BASE_URL ?>/mel-results/approve" method="POST" id="reviewerDecisionForm">
                             <input type="hidden" name="mel_result_id" value="<?= $result['mel_result_id'] ?>">
-                            <input type="hidden" name="decision" id="directorDecisionInput" value="Disetujui">
+                            <input type="hidden" name="decision" id="reviewerDecisionInput" value="Disetujui">
 
                             <div class="form-group" style="margin-bottom: 14px;">
-                                <label class="form-label">Catatan Direktur <span id="notesRequiredMark" style="color: #dc2626; display: none;">* (Wajib untuk revisi)</span></label>
-                                <textarea name="notes" id="directorNotesInput" class="form-control" rows="4" placeholder="Tulis catatan pengesahan atau arahan perbaikan jika meminta revisi..."></textarea>
+                                <label class="form-label">Catatan <span id="notesRequiredMark" style="color: #dc2626; display: none;">* (Wajib untuk revisi)</span></label>
+                                <textarea name="notes" id="reviewerNotesInput" class="form-control" rows="4" placeholder="Tulis catatan persetujuan atau arahan perbaikan jika meminta revisi..."></textarea>
                             </div>
 
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                                <button type="submit" onclick="return submitDirectorDecision('Disetujui')" class="btn btn-primary" style="background: #16a34a; border-color: #16a34a;">
+                                <button type="submit" onclick="return submitReviewerDecision('Disetujui')" class="btn btn-primary" style="background: #16a34a; border-color: #16a34a;">
                                     <i class="fa-solid fa-check"></i> Setujui
                                 </button>
-                                <button type="submit" onclick="return submitDirectorDecision('Direvisi')" class="btn btn-secondary" style="background: #fff1f2; color: #b91c1c; border-color: #fecdd3;">
+                                <button type="submit" onclick="return submitReviewerDecision('Direvisi')" class="btn btn-secondary" style="background: #fff1f2; color: #b91c1c; border-color: #fecdd3;">
                                     <i class="fa-solid fa-rotate-left"></i> Minta Revisi
                                 </button>
                             </div>
@@ -333,9 +367,9 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
                     </div>
 
                     <script>
-                    function submitDirectorDecision(decision) {
-                        document.getElementById('directorDecisionInput').value = decision;
-                        const notesEl = document.getElementById('directorNotesInput');
+                    function submitReviewerDecision(decision) {
+                        document.getElementById('reviewerDecisionInput').value = decision;
+                        const notesEl = document.getElementById('reviewerNotesInput');
                         const markEl  = document.getElementById('notesRequiredMark');
                         if (decision === 'Direvisi') {
                             markEl.style.display = 'inline';

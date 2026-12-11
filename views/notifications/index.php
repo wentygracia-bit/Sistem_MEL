@@ -62,17 +62,14 @@ require_once __DIR__ . '/../layouts/header.php';
                 <?php
                 // Tentukan target URL spesifik berdasarkan kategori dan konteks notifikasi
                 $redirectUrl = '';
-                if ($n['notification_type'] === 'Pengesahan MEL' || $n['notification_type'] === 'Revisi Hasil MEL Diajukan Ulang') {
+                $nType = (string)($n['notification_type'] ?? '');
+                if (
+                    str_contains($nType, 'Rekap MEL') ||
+                    str_contains($nType, 'Revisi Direktur') ||
+                    in_array($nType, ['Pengesahan MEL', 'Revisi Hasil MEL Diajukan Ulang', 'Keputusan Direktur'], true)
+                ) {
                     if (!empty($n['mel_result_id'])) {
                         $redirectUrl = '/mel-results/detail?id=' . $n['mel_result_id'];
-                    } else {
-                        $redirectUrl = '/mel-results';
-                    }
-                } elseif ($n['notification_type'] === 'Keputusan Direktur') {
-                    if (!empty($n['mel_result_id'])) {
-                        $redirectUrl = '/mel-results/detail?id=' . $n['mel_result_id'];
-                    } else {
-                        $redirectUrl = '/mel-results';
                     }
                 } elseif ($n['notification_type'] === 'Permintaan Perbaikan' || $n['notification_type'] === 'Tanggapan Perbaikan') {
                     if (!empty($n['correction_id'])) {
