@@ -498,16 +498,7 @@ $indModel = new Indicator();
                 </div>
             </div>
 
-            <div class="form-group">
-                <label class="form-label">Jenis Kegiatan *</label>
-                <select name="activity_type" id="edit_act_type" class="form-control" required>
-                    <option value="Kuantitatif">Kuantitatif (Terukur Angka)</option>
-                    <option value="Kualitatif">Kualitatif (Deskriptif/Narasi)</option>
-                </select>
-                <small style="color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 4px;">
-                    <i class="fa-solid fa-circle-info"></i> <strong>Kuantitatif</strong>: hasil diukur dengan angka. <strong>Kualitatif</strong>: hasil diukur secara deskriptif.
-                </small>
-            </div>
+            <input type="hidden" name="activity_type" id="edit_act_type" value="Kuantitatif">
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div class="form-group">
