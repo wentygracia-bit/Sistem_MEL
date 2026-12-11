@@ -36,7 +36,7 @@ if ($parsedCapaian === '' && $parsedKendala === '' && $parsedStrategi === '' && 
         <?php endif; ?>
 
         <?php if ($isStaff || $isReviewer): ?>
-            <a href="<?= BASE_URL ?>/mel-results/export-pdf?id=<?= $result['mel_result_id'] ?>" target="_blank" class="btn btn-secondary btn-sm" title="Cetak / Unduh PDF">
+            <a href="<?= BASE_URL ?>/mel-results/export-pdf?id=<?= $result['mel_result_id'] ?>" class="btn btn-secondary btn-sm" title="Preview & Unduh PDF">
                 <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> PDF
             </a>
             <a href="<?= BASE_URL ?>/mel-results/export-excel?id=<?= $result['mel_result_id'] ?>" class="btn btn-secondary btn-sm" title="Export Excel">

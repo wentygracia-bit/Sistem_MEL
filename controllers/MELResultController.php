@@ -354,8 +354,31 @@ class MELResultController {
             tr, .section-box, .doc-footer { break-inside: avoid; page-break-inside: avoid; }
             .narrative-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; padding: 8px 10px; white-space: pre-wrap; font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin-bottom: 12px; }
             .doc-footer { margin-top: 18px; padding-top: 8px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
+            .preview-toolbar { position: sticky; top: 0; z-index: 999; background: #1e293b; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+            .preview-toolbar-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+            .preview-toolbar-actions { display: flex; gap: 10px; align-items: center; }
+            .btn-preview { padding: 8px 16px; border-radius: 6px; font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none; border: none; display: inline-flex; align-items: center; gap: 6px; }
+            .btn-download-pdf { background: #16a34a; color: #ffffff; }
+            .btn-download-pdf:hover { background: #15803d; }
+            .btn-download-pdf:disabled { opacity: 0.7; cursor: wait; }
+            .btn-cancel-preview { background: #475569; color: #ffffff; }
+            .btn-cancel-preview:hover { background: #334155; }
+            .preview-paper-bg { background: #e2e8f0; min-height: calc(100vh - 54px); padding: 24px 0; }
+            .preview-paper { max-width: 210mm; margin: 0 auto; background: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
+            @media print { .preview-toolbar { display: none !important; } .preview-paper-bg { background: #fff; padding: 0; } .preview-paper { box-shadow: none; max-width: 100%; } }
         </style>';
-        echo '</head><body onload="window.print()" onafterprint="window.close()">';
+        echo '</head><body>';
+        $cancelUrl = $id > 0 ? (BASE_URL . '/mel-results/detail?id=' . $id) : (BASE_URL . '/mel-results');
+        $pdfFilename = $id > 0
+            ? ('Laporan_MEL_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $result['project_code'] ?? ('ID_' . $id)) . '_' . date('Ymd') . '.pdf')
+            : ('Rekapitulasi_MEL_' . date('Ymd') . '.pdf');
+        echo '<div class="preview-toolbar">';
+        echo '<div class="preview-toolbar-title">Preview Dokumen — Laporan Rekapitulasi MEL (YNKI)</div>';
+        echo '<div class="preview-toolbar-actions">';
+        echo '<a href="' . htmlspecialchars($cancelUrl) . '" class="btn-preview btn-cancel-preview">Cancel</a>';
+        echo '<button type="button" id="btnDownloadPdf" onclick="downloadPdfDocument()" class="btn-preview btn-download-pdf">Download PDF</button>';
+        echo '</div></div>';
+        echo '<div class="preview-paper-bg"><div class="preview-paper" id="pdf-document-content">';
         echo '<table class="page-wrap"><thead><tr><td class="page-spacer-top"></td></tr></thead><tfoot><tr><td class="page-spacer-bottom"></td></tr></tfoot><tbody><tr><td class="page-body">';
         echo '<div class="letterhead">';
         echo '<img src="' . BASE_URL . '/gambar%20logo/ynki-icon.webp" alt="Logo YNKI">';
@@ -446,11 +469,41 @@ class MELResultController {
         }
         echo '<div class="doc-footer"><span>Dokumen Sistem MEL — Yayasan Natural Kapital Indonesia (YNKI)</span><span>Dicetak: ' . date('d F Y, H:i') . '</span></div>';
         echo '</td></tr></tbody></table>';
+        echo '</div></div>';
+        echo '<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>';
+        echo '<script>
+        function downloadPdfDocument() {
+            var btn = document.getElementById("btnDownloadPdf");
+            var el = document.getElementById("pdf-document-content");
+            if (!el || typeof html2pdf === "undefined") {
+                alert("Library PDF sedang dimuat atau gagal dimuat. Silakan coba lagi.");
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = "Memproses PDF...";
+            var opt = {
+                margin: [5, 0, 5, 0],
+                filename: ' . json_encode($pdfFilename) . ',
+                image: { type: "jpeg", quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, logging: false },
+                jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+                pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+            };
+            html2pdf().set(opt).from(el).save().then(function() {
+                btn.disabled = false;
+                btn.textContent = "Download PDF";
+            }).catch(function() {
+                btn.disabled = false;
+                btn.textContent = "Download PDF";
+                alert("Gagal mengunduh PDF. Silakan coba lagi.");
+            });
+        }
+        </script>';
         echo '</body></html>';
         exit;
     }
 
-    /** Export Excel (CSV UTF-8 BOM) */
+    /** Export Excel (.xls HTML terformat konsisten dengan PDF) */
     public function exportExcel(): void {
         AuthHelper::requireRole([2, 3, 4]);
         $user       = AuthHelper::getUser();
@@ -465,10 +518,14 @@ class MELResultController {
                 header('Location: ' . BASE_URL . '/mel-results');
                 exit;
             }
-            $projectId  = (int)$result['project_id'];
-            $periode    = $result['periode_rekap'] ?? null;
-            $indicators = $melModel->getProjectIndicatorSummary($projectId, $periode);
-            $members    = $melModel->getProjectMembers($projectId);
+            $projectId   = (int)$result['project_id'];
+            $periode     = $result['periode_rekap'] ?? null;
+            $activities  = $melModel->getProjectActivities($projectId);
+            $indicators  = $melModel->getProjectIndicatorSummary($projectId, $periode);
+            $members     = $melModel->getProjectMembers($projectId);
+            $evaluations = $melModel->getProjectEvaluations($projectId, $periode);
+            $avgProgress = $melModel->calculateProjectAvgProgress($projectId, $periode);
+            $filename    = 'Laporan_Rekapitulasi_MEL_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $result['project_code'] ?? ('ID_' . $id)) . '_' . date('Ymd') . '.xls';
         } else {
             $rows = $melModel->getAll(
                 trim($_GET['search']    ?? '') ?: null,
@@ -477,63 +534,135 @@ class MELResultController {
                 trim($_GET['periode']   ?? '') ?: null,
                 $isDirector
             );
+            $filename = 'Rekapitulasi_MEL_' . date('Ymd_His') . '.xls';
         }
 
-        $filename = 'rekap_mel_' . date('Ymd_His') . '.csv';
-        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Type: application/vnd.ms-excel; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF");
+        header('Pragma: no-cache');
+        header('Expires: 0');
+
+        echo "\xEF\xBB\xBF";
+        echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+        echo '<head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">';
+        echo '<style>
+            body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #1e293b; }
+            table { border-collapse: collapse; width: 100%; }
+            .title-org { font-size: 11pt; font-weight: bold; color: #1b4332; text-transform: uppercase; }
+            .title-main { font-size: 14pt; font-weight: bold; color: #0f172a; }
+            .sec-title { font-size: 11pt; font-weight: bold; color: #1b4332; background: #ecfdf5; border: 1px solid #cbd5e1; padding: 6px 8px; }
+            .meta-label { background: #f1f5f9; font-weight: bold; color: #334155; border: 1px solid #cbd5e1; padding: 5px 8px; }
+            .meta-val { background: #ffffff; border: 1px solid #cbd5e1; padding: 5px 8px; }
+            th.tbl-hdr { background: #1b4332; color: #ffffff; font-weight: bold; border: 1px solid #1b4332; padding: 6px 8px; text-align: left; }
+            td.tbl-cell { border: 1px solid #cbd5e1; padding: 5px 8px; vertical-align: top; }
+            tr.even td.tbl-cell { background: #f8fafc; }
+            .narrative-cell { background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px; white-space: pre-wrap; }
+        </style></head><body>';
+
+        echo '<table>';
+        echo '<tr><td colspan="6" class="title-org">Yayasan Natural Kapital Indonesia (YNKI)</td></tr>';
+        echo '<tr><td colspan="6" class="title-main" style="border-bottom: 2px solid #1b4332; padding-bottom: 8px;">LAPORAN REKAPITULASI MEL</td></tr>';
+        echo '<tr><td colspan="6" style="height: 8px;"></td></tr>';
 
         if ($id > 0 && $result) {
+            $projPeriod = (!empty($result['project_start_date']) || !empty($result['project_end_date']))
+                ? (($result['project_start_date'] ? date('d M Y', strtotime($result['project_start_date'])) : '-') . ' s/d ' . ($result['project_end_date'] ? date('d M Y', strtotime($result['project_end_date'])) : '-'))
+                : '-';
             $memberList = !empty($members)
                 ? implode(', ', array_map(fn($m) => $m['name'] . (!empty($m['member_role']) ? ' (' . $m['member_role'] . ')' : ''), $members))
                 : '-';
-            fputcsv($out, ['Rekap MEL — ' . $result['project_name'] . ' (' . $result['project_code'] . ')']);
-            fputcsv($out, ['Periode Rekap', $result['periode_rekap'] ?? '-', 'Penyusun', $result['submitter_name'], 'Status', $result['status']]);
-            fputcsv($out, ['Anggota Terlibat', $memberList]);
-            fputcsv($out, []);
-            fputcsv($out, ['Kegiatan', 'Indikator', 'Jenis', 'Target', 'Satuan', 'Realisasi', 'Capaian / Evaluasi']);
-            foreach ($indicators as $ind) {
-                $isQual = ($ind['activity_type'] ?? 'Kuantitatif') === 'Kualitatif';
-                $targetVal = (float)($ind['target_value'] ?? 0);
-                $realVal   = (float)($ind['total_realization'] ?? 0);
-                $pct       = MELResult::computePercentage($ind['activity_type'] ?? 'Kuantitatif', $targetVal, $realVal);
-                $capaian   = $pct !== null
-                    ? $pct . '%'
-                    : ($ind['eval_result'] ?: ($ind['eval_notes'] ?: '-'));
-                fputcsv($out, [
-                    $ind['activity_name'],
-                    $ind['indicator_name'],
-                    $ind['activity_type'] ?? 'Kuantitatif',
-                    $isQual ? ($ind['target_description'] ?: 'Kualitatif') : ($targetVal > 0 ? $targetVal : '-'),
-                    $ind['unit'] ?? '',
-                    $isQual ? '-' : $realVal,
-                    $capaian,
-                ]);
+            $statusLabel = $result['status'] === 'Diajukan'
+                ? 'Menunggu Direktur'
+                : ($result['status'] === 'Menunggu PL'
+                    ? 'Menunggu PL'
+                    : ($result['status'] === 'Direvisi' ? 'Perlu Revisi' : $result['status']));
+
+            // A. Informasi Umum Proyek
+            echo '<tr><td colspan="6" class="sec-title">A. Informasi Umum Proyek</td></tr>';
+            echo '<tr><td class="meta-label">Nama Proyek</td><td colspan="2" class="meta-val">' . htmlspecialchars($result['project_name']) . ' (' . htmlspecialchars($result['project_code']) . ')</td><td class="meta-label">Periode Proyek</td><td colspan="2" class="meta-val">' . htmlspecialchars($projPeriod) . '</td></tr>';
+            echo '<tr><td class="meta-label">Periode Rekapitulasi</td><td colspan="2" class="meta-val">' . htmlspecialchars($result['periode_rekap'] ?? '-') . '</td><td class="meta-label">Penyusun</td><td colspan="2" class="meta-val">' . htmlspecialchars($result['submitter_name']) . '</td></tr>';
+            echo '<tr><td class="meta-label">Anggota Terlibat</td><td colspan="2" class="meta-val">' . htmlspecialchars($memberList) . '</td><td class="meta-label">Rata-rata Capaian Indikator</td><td colspan="2" class="meta-val">' . ($avgProgress !== null ? $avgProgress . '%' : '-') . ' (' . htmlspecialchars($statusLabel) . ')</td></tr>';
+            echo '<tr><td colspan="6" style="height: 8px;"></td></tr>';
+
+            // B. Rincian Kegiatan
+            echo '<tr><td colspan="6" class="sec-title">B. Rincian Kegiatan</td></tr>';
+            echo '<tr><th class="tbl-hdr">No</th><th colspan="3" class="tbl-hdr">Nama Kegiatan</th><th class="tbl-hdr">Periode Kegiatan</th><th class="tbl-hdr">Status Kegiatan</th></tr>';
+            if (empty($activities)) {
+                echo '<tr><td colspan="6" class="tbl-cell">Belum ada kegiatan pada proyek ini.</td></tr>';
+            } else {
+                $no = 1;
+                foreach ($activities as $a) {
+                    $actPer = (!empty($a['start_date']) || !empty($a['end_date']))
+                        ? (($a['start_date'] ? date('d M Y', strtotime($a['start_date'])) : '-') . ' s/d ' . ($a['end_date'] ? date('d M Y', strtotime($a['end_date'])) : '-'))
+                        : '-';
+                    $cls = ($no % 2 === 0) ? ' class="even"' : '';
+                    echo '<tr' . $cls . '><td class="tbl-cell">' . $no++ . '</td><td colspan="3" class="tbl-cell">' . htmlspecialchars($a['activity_name']) . '</td><td class="tbl-cell">' . htmlspecialchars($actPer) . '</td><td class="tbl-cell">' . htmlspecialchars($a['status']) . '</td></tr>';
+                }
             }
-            fputcsv($out, []);
-            fputcsv($out, ['Ringkasan Narasi']);
-            fputcsv($out, [$result['result_summary'] ?? '']);
+            echo '<tr><td colspan="6" style="height: 8px;"></td></tr>';
+
+            // C. Capaian Indikator Aktual
+            echo '<tr><td colspan="6" class="sec-title">C. Capaian Indikator Aktual</td></tr>';
+            echo '<tr><th class="tbl-hdr">Nama Kegiatan</th><th class="tbl-hdr">Indikator</th><th class="tbl-hdr">Jenis Indikator</th><th class="tbl-hdr">Target</th><th class="tbl-hdr">Realisasi</th><th class="tbl-hdr">Persentase Capaian</th></tr>';
+            if (empty($indicators)) {
+                echo '<tr><td colspan="6" class="tbl-cell">Belum ada indikator pada proyek ini.</td></tr>';
+            } else {
+                $idx = 0;
+                foreach ($indicators as $ind) {
+                    $idx++;
+                    $isQual = ($ind['activity_type'] ?? 'Kuantitatif') === 'Kualitatif';
+                    $targetVal = (float)($ind['target_value'] ?? 0);
+                    $realVal   = (float)($ind['total_realization'] ?? 0);
+                    $pct       = MELResult::computePercentage($ind['activity_type'] ?? 'Kuantitatif', $targetVal, $realVal);
+                    $targetTxt = $isQual ? ($ind['target_description'] ?: 'Kualitatif') : (($targetVal > 0 ? number_format($targetVal, 0, ',', '.') : '-') . ' ' . ($ind['unit'] ?? ''));
+                    $realTxt   = $isQual ? ($ind['eval_result'] ?: '-') : (number_format($realVal, 0, ',', '.') . ' ' . ($ind['unit'] ?? ''));
+                    $pctTxt    = $pct !== null ? $pct . '%' : '-';
+                    $cls = ($idx % 2 === 0) ? ' class="even"' : '';
+                    echo '<tr' . $cls . '><td class="tbl-cell">' . htmlspecialchars($ind['activity_name']) . '</td><td class="tbl-cell">' . htmlspecialchars($ind['indicator_name']) . '</td><td class="tbl-cell">' . htmlspecialchars($ind['activity_type'] ?? 'Kuantitatif') . '</td><td class="tbl-cell">' . htmlspecialchars($targetTxt) . '</td><td class="tbl-cell">' . htmlspecialchars($realTxt) . '</td><td class="tbl-cell" style="text-align:center; font-weight:bold;">' . htmlspecialchars($pctTxt) . '</td></tr>';
+                }
+            }
+            echo '<tr><td colspan="6" style="height: 8px;"></td></tr>';
+
+            // D. Catatan Evaluasi Project Leader
+            echo '<tr><td colspan="6" class="sec-title">D. Catatan Evaluasi Project Leader</td></tr>';
+            echo '<tr><th class="tbl-hdr">Nama Kegiatan</th><th class="tbl-hdr">Indikator</th><th class="tbl-hdr">Evaluator</th><th class="tbl-hdr">Hasil Evaluasi</th><th colspan="2" class="tbl-hdr">Catatan Evaluasi</th></tr>';
+            if (empty($evaluations)) {
+                echo '<tr><td colspan="6" class="tbl-cell">Belum ada catatan evaluasi untuk proyek/periode ini.</td></tr>';
+            } else {
+                $idx = 0;
+                foreach ($evaluations as $ev) {
+                    $idx++;
+                    $cls = ($idx % 2 === 0) ? ' class="even"' : '';
+                    echo '<tr' . $cls . '><td class="tbl-cell">' . htmlspecialchars($ev['activity_name']) . '</td><td class="tbl-cell">' . htmlspecialchars($ev['indicator_name']) . '</td><td class="tbl-cell">' . htmlspecialchars($ev['evaluator_name'] ?? '-') . '</td><td class="tbl-cell">' . htmlspecialchars($ev['evaluation_result'] ?? '-') . '</td><td colspan="2" class="tbl-cell">' . htmlspecialchars($ev['notes'] ?: '-') . '</td></tr>';
+                }
+            }
+            echo '<tr><td colspan="6" style="height: 8px;"></td></tr>';
+
+            // E. Ringkasan Capaian dan Kendala
+            $rawSummary = trim($result['result_summary'] ?? '');
+            echo '<tr><td colspan="6" class="sec-title">E. Ringkasan Capaian dan Kendala</td></tr>';
+            echo '<tr><td colspan="6" class="narrative-cell">' . nl2br(htmlspecialchars($rawSummary !== '' ? $rawSummary : '—')) . '</td></tr>';
+            echo '<tr><td colspan="6" style="height: 8px;"></td></tr>';
+
+            // F. Pengesahan
+            echo '<tr><td colspan="6" class="sec-title">F. Pengesahan</td></tr>';
+            if (!empty($result['approval_decision'])) {
+                echo '<tr><td class="meta-label">Keputusan / Status</td><td colspan="2" class="meta-val">' . htmlspecialchars($result['approval_decision']) . '</td><td class="meta-label">Direktur</td><td colspan="2" class="meta-val">' . htmlspecialchars($result['approver_name'] ?? '-') . '</td></tr>';
+                echo '<tr><td class="meta-label">Tanggal Pengesahan</td><td colspan="2" class="meta-val">' . (!empty($result['approval_date']) ? date('d M Y', strtotime($result['approval_date'])) : '-') . '</td><td class="meta-label">Catatan Pengesahan</td><td colspan="2" class="meta-val">' . htmlspecialchars($result['approval_notes'] ?: '-') . '</td></tr>';
+            } else {
+                echo '<tr><td colspan="6" class="tbl-cell">Belum disahkan oleh Direktur.</td></tr>';
+            }
         } else {
-            fputcsv($out, ['No', 'Kode Proyek', 'Nama Proyek', 'Periode Rekap', 'Indikator', 'Capaian Rata-rata (%)', 'Penyusun', 'Tanggal', 'Status', 'Keputusan Direktur']);
+            echo '<tr><th class="tbl-hdr">No</th><th class="tbl-hdr">Proyek</th><th class="tbl-hdr">Periode</th><th class="tbl-hdr">Indikator</th><th class="tbl-hdr">Capaian (%)</th><th class="tbl-hdr">Penyusun &amp; Status</th></tr>';
             $no = 1;
             foreach ($rows as $r) {
-                fputcsv($out, [
-                    $no++,
-                    $r['project_code'],
-                    $r['project_name'],
-                    $r['periode_rekap'] ?? '-',
-                    $r['indicator_names'] ?: '-',
-                    $r['avg_progress'] !== null ? $r['avg_progress'] : '-',
-                    $r['submitter_name'],
-                    date('d M Y', strtotime($r['submission_date'])),
-                    $r['status'],
-                    $r['approval_decision'] ?? '-',
-                ]);
+                $cls = ($no % 2 === 0) ? ' class="even"' : '';
+                $statusLabel = $r['status'] === 'Diajukan' ? 'Menunggu Direktur' : ($r['status'] === 'Menunggu PL' ? 'Menunggu PL' : ($r['status'] === 'Direvisi' ? 'Perlu Revisi' : $r['status']));
+                echo '<tr' . $cls . '><td class="tbl-cell">' . $no++ . '</td><td class="tbl-cell">' . htmlspecialchars($r['project_name']) . ' (' . htmlspecialchars($r['project_code']) . ')</td><td class="tbl-cell">' . htmlspecialchars($r['periode_rekap'] ?? '-') . '</td><td class="tbl-cell">' . htmlspecialchars($r['indicator_names'] ?: '-') . '</td><td class="tbl-cell" style="text-align:center;">' . ($r['avg_progress'] !== null ? $r['avg_progress'] . '%' : '-') . '</td><td class="tbl-cell">' . htmlspecialchars($r['submitter_name']) . ' — ' . htmlspecialchars($statusLabel) . '</td></tr>';
             }
         }
-        fclose($out);
+
+        echo '</table></body></html>';
         exit;
     }
 }
