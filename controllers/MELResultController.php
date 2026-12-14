@@ -118,8 +118,8 @@ class MELResultController {
         }
 
         $melModel = new MELResult();
-        if (!$melModel->isProjectEligibleForRecap($projectId)) {
-            AuthHelper::setFlash('error', 'Proyek belum layak direkap. Pastikan seluruh kegiatan berstatus Selesai, sudah dievaluasi Project Leader, dan belum memiliki Rekap MEL.');
+        if (!$melModel->isProjectEligibleForRecap($projectId, $periode)) {
+            AuthHelper::setFlash('error', 'Proyek belum memiliki evaluasi laporan lapangan atau sudah memiliki Rekap MEL untuk periode ' . htmlspecialchars($periode) . '.');
             header('Location: ' . BASE_URL . '/mel-results');
             exit;
         }

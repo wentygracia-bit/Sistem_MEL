@@ -35,7 +35,21 @@ $currentUser = $currentUser ?? AuthHelper::getUser();
         </div>
     </div>
 
-    <!-- Card 2: Laporan Masuk -->
+    <!-- Card 2: Total Kegiatan -->
+    <div class="stat-card" style="border-left: 6px solid #16a34a;">
+        <div class="stat-icon" style="background-color: #f0fdf4; color: #16a34a;">
+            <i class="fa-solid fa-list-check"></i>
+        </div>
+        <div>
+            <div class="stat-value" style="color: #15803d;">
+                <?= number_format($totalActivitiesCount ?? 0, 0, ',', '.') ?>
+            </div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Total Kegiatan</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Kegiatan Proyek Terdaftar</div>
+        </div>
+    </div>
+
+    <!-- Card 3: Laporan Masuk -->
     <div class="stat-card" style="border-left: 6px solid #0284c7;">
         <div class="stat-icon" style="background-color: #f0f9ff; color: #0284c7;">
             <i class="fa-solid fa-clipboard-check"></i>
@@ -47,29 +61,15 @@ $currentUser = $currentUser ?? AuthHelper::getUser();
         </div>
     </div>
 
-    <!-- Card 3: Dokumen Disahkan (Informasi) -->
-    <div class="stat-card" style="border-left: 6px solid #16a34a;">
-        <div class="stat-icon" style="background-color: #f0fdf4; color: #16a34a;">
-            <i class="fa-solid fa-stamp"></i>
-        </div>
-        <div>
-            <div class="stat-value" style="color: #15803d;">
-                <?= number_format($approvedMelCount ?? 0, 0, ',', '.') ?>
-            </div>
-            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Disahkan Direktur</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Rekap MEL Disetujui</div>
-        </div>
-    </div>
-
-    <!-- Card 4: Total Berkas MEL (Informasi) -->
+    <!-- Card 4: Rekap MEL -->
     <div class="stat-card" style="border-left: 6px solid #ca8a04;">
         <div class="stat-icon" style="background-color: #fefce8; color: #ca8a04;">
-            <i class="fa-solid fa-file-signature"></i>
+            <i class="fa-solid fa-chart-bar"></i>
         </div>
         <div>
             <div class="stat-value"><?= number_format($totalMelResultsCount ?? 0, 0, ',', '.') ?></div>
-            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Total Berkas MEL</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Dokumen MEL Disusun</div>
+            <div class="stat-label" style="font-weight: 600; color: #1e293b;">Rekap MEL</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Total Rekap MEL Disusun</div>
         </div>
     </div>
 </div>

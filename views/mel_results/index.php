@@ -284,7 +284,7 @@ $renderStatusBadge = static function (string $status): string {
                 </select>
                 <?php if (empty($eligibleProjects)): ?>
                     <small style="color: #b45309; display: block; margin-top: 6px;">
-                        <i class="fa-solid fa-circle-info"></i> Belum ada proyek yang siap direkap (semua kegiatan harus berstatus <strong>Selesai</strong>, sudah dievaluasi, dan belum memiliki Rekap MEL).
+                        <i class="fa-solid fa-circle-info"></i> Belum ada proyek yang memiliki kegiatan dan data evaluasi Project Leader.
                     </small>
                 <?php endif; ?>
             </div>

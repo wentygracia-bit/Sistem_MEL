@@ -116,8 +116,8 @@ class DashboardController {
         // Khusus Role Staf MEL (role_id = 2) & Manager MEL (role_id = 5)
         if (AuthHelper::isMelRole($user['role_id'])) {
             $activeProjectsCount = $projectModel->countActiveProjects();
+            $totalActivitiesCount = (int)Database::getConnection()->query("SELECT COUNT(*) FROM activities a JOIN projects p ON a.project_id = p.project_id")->fetchColumn();
             $totalReportsCount = $updateModel->countAll();
-            $approvedMelCount = $melResultModel->countByStatus('Disetujui');
             $totalMelResultsCount = $melResultModel->countAll();
 
             // 1. Laporan Lapangan Terbaru yang relevan untuk diperiksa Staf MEL
