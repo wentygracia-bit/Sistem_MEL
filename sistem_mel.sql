@@ -197,6 +197,7 @@ CREATE TABLE `mel_results` (
   `submitted_by` int(11) NOT NULL,
   `submission_date` date NOT NULL,
   `result_summary` text DEFAULT NULL,
+  `selected_activity_ids` text DEFAULT NULL,
   `status` varchar(50) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

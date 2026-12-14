@@ -57,6 +57,12 @@ class MELResultController {
         $projects         = $projectModel->getAll();
         $eligibleProjects = $isDirector ? [] : $melModel->getEligibleProjectsForRecap();
 
+        $projectActivitiesMap = [];
+        foreach ($eligibleProjects as $ep) {
+            $epId = (int)$ep['project_id'];
+            $projectActivitiesMap[$epId] = $melModel->getProjectActivities($epId);
+        }
+
         $pageTitle  = 'Rekap MEL';
         $activeMenu = 'mel-results';
         require_once __DIR__ . '/../views/mel_results/index.php';
@@ -86,13 +92,14 @@ class MELResultController {
             exit;
         }
 
-        $projectId       = (int)$result['project_id'];
-        $periode         = $result['periode_rekap'] ?? null;
-        $activities      = $melModel->getProjectActivities($projectId);
-        $indicators      = $melModel->getProjectIndicatorSummary($projectId, $periode);
-        $members         = $melModel->getProjectMembers($projectId);
-        $evaluations     = $melModel->getProjectEvaluations($projectId, $periode);
-        $avgProgress     = $melModel->calculateProjectAvgProgress($projectId, $periode);
+        $projectId           = (int)$result['project_id'];
+        $periode             = $result['periode_rekap'] ?? null;
+        $selectedActivityIds = MELResult::parseSelectedActivityIds($result['selected_activity_ids'] ?? null);
+        $activities          = $melModel->getProjectActivities($projectId, $selectedActivityIds);
+        $indicators          = $melModel->getProjectIndicatorSummary($projectId, $periode, $selectedActivityIds);
+        $members             = $melModel->getProjectMembers($projectId);
+        $evaluations         = $melModel->getProjectEvaluations($projectId, $periode);
+        $avgProgress         = $melModel->calculateProjectAvgProgress($projectId, $periode, $selectedActivityIds);
         $approvalHistory = (new Approval())->getHistoryByMelResultId($id);
 
         $pageTitle  = 'Detail Rekap MEL';
@@ -130,6 +137,19 @@ class MELResultController {
             exit;
         }
 
+        $activityScope = $_POST['activity_scope'] ?? 'all';
+        $selectedJson  = null;
+        if ($activityScope === 'selected') {
+            $rawIds = $_POST['activity_ids'] ?? [];
+            $cleanIds = array_values(array_unique(array_filter(array_map('intval', (array)$rawIds), fn($v) => $v > 0)));
+            if (empty($cleanIds)) {
+                AuthHelper::setFlash('error', 'Pilih minimal satu kegiatan jika menggunakan opsi Kegiatan Terpilih.');
+                header('Location: ' . BASE_URL . '/mel-results');
+                exit;
+            }
+            $selectedJson = json_encode($cleanIds);
+        }
+
         $submissionDate = ($periode === date('Y-m')) ? date('Y-m-d') : ($periode . '-01');
         $newId = $melModel->createMELResult(
             (int)$evalRef['activity_id'],
@@ -137,7 +157,8 @@ class MELResultController {
             (int)$user['user_id'],
             $submissionDate,
             '',
-            'Draf'
+            'Draf',
+            $selectedJson
         );
 
         AuthHelper::setFlash('success', 'Rancangan Rekap MEL berhasil disusun otomatis dari data aktual. Silakan periksa sebelum mengirim ke Direktur.');

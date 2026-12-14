@@ -262,22 +262,26 @@ $renderStatusBadge = static function (string $status): string {
 <?php if (!$isReviewer && AuthHelper::isMelRole($currentUser['role_id'])): ?>
 <!-- Modal Buat Rekap Baru (Pilih Proyek & Periode, otomatis tarik data aktual) -->
 <div id="modalCreateMEL" class="modal" style="display: none;">
-    <div class="modal-content" style="max-width: 520px; width: 92%;">
+    <div class="modal-content" style="max-width: 580px; width: 94%;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
             <div>
                 <h3 style="font-size: 1.1rem; font-weight: 700; color: #1e330c;"><i class="fa-solid fa-chart-bar"></i> Buat Rekap MEL Baru</h3>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Pilih proyek dan periode. Sistem akan menyusun rancangan rekap otomatis dari data aktual.</p>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Pilih proyek, periode, dan cakupan kegiatan. Sistem akan menyusun rancangan rekap otomatis.</p>
             </div>
             <button type="button" onclick="toggleModal('modalCreateMEL')" style="background: none; border: none; font-size: 1.3rem; cursor: pointer;">&times;</button>
         </div>
 
-        <form action="<?= BASE_URL ?>/mel-results/create" method="POST">
+        <form action="<?= BASE_URL ?>/mel-results/create" method="POST" id="formCreateMEL">
             <div class="form-group" style="margin-bottom: 14px;">
                 <label class="form-label">Proyek *</label>
-                <select name="project_id" class="form-control" required>
+                <div style="position: relative; margin-bottom: 6px;">
+                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.8rem;"></i>
+                    <input type="text" id="recapProjectSearch" class="form-control" placeholder="Cari kode atau nama proyek..." style="padding-left: 30px; font-size: 0.85rem; height: 34px;" oninput="filterRecapProjects()">
+                </div>
+                <select name="project_id" id="recapProjectSelect" class="form-control" required onchange="onRecapProjectChange()">
                     <option value="">-- Pilih Proyek --</option>
                     <?php foreach ($eligibleProjects as $p): ?>
-                        <option value="<?= (int)$p['project_id'] ?>">
+                        <option value="<?= (int)$p['project_id'] ?>" data-search="<?= htmlspecialchars(strtolower($p['project_code'] . ' ' . $p['project_name'])) ?>">
                             <?= htmlspecialchars($p['project_code'] . ' — ' . $p['project_name']) ?>
                         </option>
                     <?php endforeach; ?>
@@ -287,6 +291,36 @@ $renderStatusBadge = static function (string $status): string {
                         <i class="fa-solid fa-circle-info"></i> Belum ada proyek yang memiliki kegiatan dan data evaluasi Project Leader.
                     </small>
                 <?php endif; ?>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label">Cakupan Kegiatan *</label>
+                <div style="display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 8px;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; cursor: pointer; font-weight: 600; color: #1e293b;">
+                        <input type="radio" name="activity_scope" value="all" checked onchange="toggleActivityScope()">
+                        Semua Kegiatan dalam Proyek
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; cursor: pointer; font-weight: 600; color: #1e293b;">
+                        <input type="radio" name="activity_scope" value="selected" onchange="toggleActivityScope()">
+                        Pilih Kegiatan Tertentu
+                    </label>
+                </div>
+
+                <div id="activitySelectorWrap" style="display: none; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 10px; background: #f8fafc;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                        <input type="text" id="recapActivitySearch" class="form-control" placeholder="Cari nama kegiatan..." style="flex: 1; min-width: 160px; height: 32px; font-size: 0.82rem;" oninput="filterRecapActivities()">
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setAllRecapActivities(true)">Pilih Semua</button>
+                            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setAllRecapActivities(false)">Bersihkan</button>
+                        </div>
+                    </div>
+                    <div id="recapActivityList" style="max-height: 200px; overflow-y: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px;">
+                        <div style="text-align: center; color: var(--text-muted); font-size: 0.82rem; padding: 14px;">Pilih proyek terlebih dahulu.</div>
+                    </div>
+                    <div id="recapActivityCounter" style="font-size: 0.76rem; color: #475569; margin-top: 6px; font-weight: 600;">
+                        Terpilih: 0 dari 0 kegiatan
+                    </div>
+                </div>
             </div>
 
             <div class="form-group" style="margin-bottom: 14px;">
@@ -314,10 +348,93 @@ $renderStatusBadge = static function (string $status): string {
 </div>
 
 <script>
+const recapProjectActivities = <?= json_encode($projectActivitiesMap ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
 function toggleModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
     modal.style.display = (modal.style.display === 'none' || modal.style.display === '') ? 'flex' : 'none';
+}
+
+function filterRecapProjects() {
+    const q = (document.getElementById('recapProjectSearch').value || '').toLowerCase().trim();
+    const sel = document.getElementById('recapProjectSelect');
+    Array.from(sel.options).forEach((opt, idx) => {
+        if (idx === 0) return;
+        const hay = opt.getAttribute('data-search') || '';
+        opt.style.display = (q === '' || hay.includes(q)) ? '' : 'none';
+    });
+}
+
+function toggleActivityScope() {
+    const scope = document.querySelector('input[name="activity_scope"]:checked')?.value || 'all';
+    const wrap = document.getElementById('activitySelectorWrap');
+    wrap.style.display = (scope === 'selected') ? 'block' : 'none';
+    if (scope === 'selected') {
+        renderRecapActivities();
+    }
+}
+
+function onRecapProjectChange() {
+    const scope = document.querySelector('input[name="activity_scope"]:checked')?.value || 'all';
+    if (scope === 'selected') {
+        renderRecapActivities();
+    }
+}
+
+function renderRecapActivities() {
+    const pid = document.getElementById('recapProjectSelect').value;
+    const listEl = document.getElementById('recapActivityList');
+    const searchEl = document.getElementById('recapActivitySearch');
+    if (searchEl) searchEl.value = '';
+
+    if (!pid || !recapProjectActivities[pid] || recapProjectActivities[pid].length === 0) {
+        listEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);font-size:0.82rem;padding:14px;">' +
+            (pid ? 'Tidak ada kegiatan pada proyek ini.' : 'Pilih proyek terlebih dahulu.') + '</div>';
+        updateRecapActivityCounter();
+        return;
+    }
+
+    const acts = recapProjectActivities[pid];
+    listEl.innerHTML = acts.map(act => {
+        const statusLabel = act.status ? `<span class="badge" style="font-size:0.68rem;background:#eef2ff;color:#3730a3;padding:2px 6px;">${escapeHtml(act.status)}</span>` : '';
+        return `<label class="recap-act-item" data-name="${escapeHtml((act.activity_name || '').toLowerCase())}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:0.83rem;">
+            <span style="display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" name="activity_ids[]" value="${act.activity_id}" onchange="updateRecapActivityCounter()">
+                <span>${escapeHtml(act.activity_name)}</span>
+            </span>
+            ${statusLabel}
+        </label>`;
+    }).join('');
+    updateRecapActivityCounter();
+}
+
+function filterRecapActivities() {
+    const q = (document.getElementById('recapActivitySearch').value || '').toLowerCase().trim();
+    document.querySelectorAll('#recapActivityList .recap-act-item').forEach(el => {
+        const name = el.getAttribute('data-name') || '';
+        el.style.display = (q === '' || name.includes(q)) ? 'flex' : 'none';
+    });
+}
+
+function setAllRecapActivities(checked) {
+    document.querySelectorAll('#recapActivityList .recap-act-item').forEach(el => {
+        if (el.style.display !== 'none') {
+            const cb = el.querySelector('input[type="checkbox"]');
+            if (cb) cb.checked = checked;
+        }
+    });
+    updateRecapActivityCounter();
+}
+
+function updateRecapActivityCounter() {
+    const all = document.querySelectorAll('#recapActivityList input[type="checkbox"]');
+    const checked = document.querySelectorAll('#recapActivityList input[type="checkbox"]:checked');
+    document.getElementById('recapActivityCounter').textContent = `Terpilih: ${checked.length} dari ${all.length} kegiatan`;
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 </script>
 <?php endif; ?>

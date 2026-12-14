@@ -93,9 +93,26 @@ class MELResult {
         foreach ($rows as &$row) {
             $pid = (int)$row['project_id'];
             $per = $row['periode_rekap'] ?? null;
-            $row['avg_progress'] = $this->calculateProjectAvgProgress($pid, $per);
+            $selectedIds = self::parseSelectedActivityIds($row['selected_activity_ids'] ?? null);
+            if ($selectedIds !== null) {
+                $row['total_activities'] = count($selectedIds);
+            }
+            $row['avg_progress'] = $this->calculateProjectAvgProgress($pid, $per, $selectedIds);
         }
         return $rows;
+    }
+
+    /** Decode JSON selected_activity_ids menjadi array int, atau null jika semua kegiatan */
+    public static function parseSelectedActivityIds(?string $raw): ?array {
+        if ($raw === null || trim($raw) === '') {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded) || empty($decoded)) {
+            return null;
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', $decoded), fn($v) => $v > 0)));
+        return empty($ids) ? null : $ids;
     }
 
     /** Hitung persentase capaian tunggal (maksimal 100%, null jika kualitatif atau target <= 0) */
@@ -112,8 +129,8 @@ class MELResult {
     }
 
     /** Hitung rata-rata capaian (%) hanya dari indikator kuantitatif dengan target > 0, maksimal 100% */
-    public function calculateProjectAvgProgress(int $projectId, ?string $periode = null): ?float {
-        $indicators = $this->getProjectIndicatorSummary($projectId, $periode);
+    public function calculateProjectAvgProgress(int $projectId, ?string $periode = null, ?array $selectedActivityIds = null): ?float {
+        $indicators = $this->getProjectIndicatorSummary($projectId, $periode, $selectedActivityIds);
         $percentages = [];
         foreach ($indicators as $ind) {
             $pct = self::computePercentage(
@@ -132,23 +149,37 @@ class MELResult {
     }
 
     /** Ambil semua kegiatan dalam proyek beserta periode timeline-nya */
-    public function getProjectActivities(int $projectId): array {
+    public function getProjectActivities(int $projectId, ?array $selectedActivityIds = null): array {
+        $actFilter = '';
+        $params = [$projectId];
+        if (!empty($selectedActivityIds)) {
+            $placeholders = implode(',', array_fill(0, count($selectedActivityIds), '?'));
+            $actFilter = " AND a.activity_id IN ({$placeholders})";
+            $params = array_merge($params, $selectedActivityIds);
+        }
         $stmt = $this->db->prepare("
             SELECT a.activity_id, a.activity_name, a.location, a.activity_type, a.status,
                    (SELECT MIN(at2.start_date) FROM activity_timelines at2 WHERE at2.activity_id = a.activity_id) as start_date,
                    (SELECT MAX(at2.end_date) FROM activity_timelines at2 WHERE at2.activity_id = a.activity_id) as end_date
             FROM activities a
-            WHERE a.project_id = ?
+            WHERE a.project_id = ?{$actFilter}
             ORDER BY a.activity_id ASC
         ");
-        $stmt->execute([$projectId]);
+        $stmt->execute($params);
         return $stmt->fetchAll();
     }
 
     /** Ambil seluruh indikator proyek + realisasi aktual & evaluasi terkait (opsional filter s/d periode YYYY-MM) */
-    public function getProjectIndicatorSummary(int $projectId, ?string $periode = null): array {
+    public function getProjectIndicatorSummary(int $projectId, ?string $periode = null, ?array $selectedActivityIds = null): array {
         $fuPeriodCond = $periode ? " AND DATE_FORMAT(fu.update_date, '%Y-%m') <= ?" : "";
         $evPeriodCond = $periode ? " AND DATE_FORMAT(e2.evaluation_date, '%Y-%m') <= ?" : "";
+        $actFilter = '';
+        $params = $periode ? [$periode, $periode, $periode, $projectId] : [$projectId];
+        if (!empty($selectedActivityIds)) {
+            $placeholders = implode(',', array_fill(0, count($selectedActivityIds), '?'));
+            $actFilter = " AND a.activity_id IN ({$placeholders})";
+            $params = array_merge($params, $selectedActivityIds);
+        }
 
         $sql = "
             SELECT i.indicator_id, i.activity_id, a.activity_name, i.indicator_name,
@@ -165,10 +196,9 @@ class MELResult {
                     ORDER BY e2.evaluation_id DESC LIMIT 1) as eval_notes
             FROM indicators i
             JOIN activities a ON i.activity_id = a.activity_id
-            WHERE a.project_id = ?
+            WHERE a.project_id = ?{$actFilter}
             ORDER BY a.activity_id ASC, i.indicator_id ASC
         ";
-        $params = $periode ? [$periode, $periode, $periode, $projectId] : [$projectId];
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
@@ -330,12 +360,12 @@ class MELResult {
         return $stmt->fetchAll();
     }
 
-    public function createMELResult(int $activityId, int $evaluationId, int $submittedBy, string $submissionDate, string $resultSummary, string $status = 'Draf'): int {
+    public function createMELResult(int $activityId, int $evaluationId, int $submittedBy, string $submissionDate, string $resultSummary, string $status = 'Draf', ?string $selectedActivityIds = null): int {
         $stmt = $this->db->prepare("
-            INSERT INTO mel_results (activity_id, evaluation_id, submitted_by, submission_date, result_summary, status)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO mel_results (activity_id, evaluation_id, submitted_by, submission_date, result_summary, selected_activity_ids, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         ");
-        $stmt->execute([$activityId, $evaluationId, $submittedBy, $submissionDate, $resultSummary, $status]);
+        $stmt->execute([$activityId, $evaluationId, $submittedBy, $submissionDate, $resultSummary, $selectedActivityIds, $status]);
         return (int)$this->db->lastInsertId();
     }
 
