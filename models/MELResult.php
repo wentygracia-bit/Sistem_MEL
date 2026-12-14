@@ -59,6 +59,8 @@ class MELResult {
                    e.result as eval_result, e.notes as eval_notes,
                    ap.approval_id, ap.decision as approval_decision, ap.approval_date, ap.notes as approval_notes,
                    approver.name as approver_name,
+                   (SELECT COUNT(*) FROM activities a3
+                    WHERE a3.project_id = p.project_id) as total_activities,
                    (SELECT COUNT(*) FROM indicators i2
                     JOIN activities a2 ON i2.activity_id = a2.activity_id
                     WHERE a2.project_id = p.project_id) as total_indicators,

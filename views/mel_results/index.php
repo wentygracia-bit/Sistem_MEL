@@ -175,7 +175,7 @@ $renderStatusBadge = static function (string $status): string {
                         <th style="width: 40px; text-align: center;">No</th>
                         <th>Proyek</th>
                         <th>Periode Rekap</th>
-                        <th>Indikator</th>
+                        <th style="text-align: center;">Jumlah Kegiatan</th>
                         <th style="text-align: center;">Capaian Rata-rata</th>
                         <th style="width: 1%; white-space: nowrap;">Status</th>
                         <th style="min-width: 175px; white-space: nowrap;">Aksi</th>
@@ -201,10 +201,10 @@ $renderStatusBadge = static function (string $status): string {
                                     <?= htmlspecialchars($res['periode_rekap'] ?? '-') ?>
                                     <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 400;"><?= date('d M Y', strtotime($res['submission_date'])) ?></div>
                                 </td>
-                                <td>
-                                    <div style="font-size: 0.8rem; color: #334155; max-width: 260px;">
-                                        <?= htmlspecialchars($res['indicator_names'] ?: '-') ?>
-                                    </div>
+                                <td style="text-align: center;">
+                                    <span class="badge" style="background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; font-weight: 600;">
+                                        <?= (int)($res['total_activities'] ?? 0) ?> Kegiatan
+                                    </span>
                                 </td>
                                 <td style="text-align: center;">
                                     <?php if ($res['avg_progress'] !== null): $pct = (float)$res['avg_progress']; ?>
