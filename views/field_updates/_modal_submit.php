@@ -231,6 +231,7 @@ window.availableActivitiesData = <?= json_encode(array_map(function($a) use ($mo
         'total_target' => (float)($a['total_target'] ?? 0),
         'unit' => (string)($a['unit'] ?? 'Satuan'),
         'activity_type' => (string)($a['activity_type'] ?? 'Kuantitatif'),
+        'status' => (string)($a['status'] ?? ''),
         'indicators' => array_map(function($ind) {
             return [
                 'indicator_id' => (int)$ind['indicator_id'],
@@ -744,6 +745,19 @@ document.addEventListener('DOMContentLoaded', function() {
             const escapedName = escapeHtml(item.name);
             const escapedProject = escapeHtml(item.project_name);
             const escapedCode = escapeHtml(item.project_code);
+
+            if (item.status === 'Selesai') {
+                html += `
+                    <div style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; cursor: not-allowed; opacity: 0.75;">
+                        <div style="font-weight: 600; color: #64748b; font-size: 0.88rem; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <span>${escapedName}</span>
+                            <span class="badge" style="background: #dcfce7; color: #166534; font-size: 0.7rem; white-space: nowrap;">Kegiatan sudah selesai</span>
+                        </div>
+                        ${item.project_name ? `<div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">${escapedProject}</div>` : ''}
+                    </div>
+                `;
+                return;
+            }
 
             html += `
                 <div class="autocomplete-item" data-id="${item.id}" data-name="${escapedName}" data-project="${escapedProject}" style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background 0.15s ease;">

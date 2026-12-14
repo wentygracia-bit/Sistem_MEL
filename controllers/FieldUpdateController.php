@@ -173,6 +173,11 @@ class FieldUpdateController {
             header('Location: ' . BASE_URL . '/field-updates');
             exit;
         }
+        if (($activityData['status'] ?? '') === 'Selesai') {
+            AuthHelper::setFlash('error', 'Kegiatan ini sudah berstatus Selesai dan tidak dapat menerima laporan baru.');
+            header('Location: ' . BASE_URL . '/field-updates');
+            exit;
+        }
 
         // Periksa apakah Staf Lapangan ditugaskan pada proyek kegiatan ini
         $projectModel = new Project();
