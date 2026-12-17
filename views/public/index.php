@@ -712,7 +712,7 @@ $formatIndoMonthYear = static function (?string $dateStr): string {
         <div class="section-heading">
             <div>
                 <h2>Ringkasan Informasi Publik</h2>
-                <p>Gambaran singkat program dan hasil evaluasi yang telah disahkan.</p>
+                <p></p>
             </div>
         </div>
 
@@ -763,7 +763,6 @@ $formatIndoMonthYear = static function (?string $dateStr): string {
         <div class="section-heading">
             <div>
                 <h2>Program & Proyek Publik</h2>
-                <p>Informasi program yang tersedia untuk diketahui masyarakat.</p>
             </div>
 
             <span class="section-count">

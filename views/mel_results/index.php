@@ -262,13 +262,13 @@ $renderStatusBadge = static function (string $status): string {
 <?php if (!$isReviewer && AuthHelper::isMelRole($currentUser['role_id'])): ?>
 <!-- Modal Buat Rekap Baru (Pilih Proyek & Periode, otomatis tarik data aktual) -->
 <div id="modalCreateMEL" class="modal" style="display: none;">
-    <div class="modal-content" style="max-width: 580px; width: 94%;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+    <div class="modal-content" style="width: min(680px, 94vw); max-width: 680px; padding: 24px; box-sizing: border-box; overflow: hidden;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
             <div>
-                <h3 style="font-size: 1.1rem; font-weight: 700; color: #1e330c;"><i class="fa-solid fa-chart-bar"></i> Buat Rekap MEL Baru</h3>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Pilih proyek, periode, dan cakupan kegiatan. Sistem akan menyusun rancangan rekap otomatis.</p>
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: #1e330c; margin: 0;"><i class="fa-solid fa-chart-bar"></i> Buat Rekap MEL Baru</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 4px 0 0 0;">Pilih proyek dan tentukan kegiatan yang ingin dimasukkan ke dalam Rekap MEL.</p>
             </div>
-            <button type="button" onclick="toggleModal('modalCreateMEL')" style="background: none; border: none; font-size: 1.3rem; cursor: pointer;">&times;</button>
+            <button type="button" onclick="toggleModal('modalCreateMEL')" style="background: none; border: none; font-size: 1.6rem; line-height: 1; padding: 0 4px; color: #64748b; cursor: pointer; flex-shrink: 0;" title="Tutup">&times;</button>
         </div>
 
         <form action="<?= BASE_URL ?>/mel-results/create" method="POST" id="formCreateMEL">
@@ -278,11 +278,13 @@ $renderStatusBadge = static function (string $status): string {
                     <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.8rem;"></i>
                     <input type="text" id="recapProjectSearch" class="form-control" placeholder="Cari kode atau nama proyek..." style="padding-left: 30px; font-size: 0.85rem; height: 34px;" oninput="filterRecapProjects()">
                 </div>
-                <select name="project_id" id="recapProjectSelect" class="form-control" required onchange="onRecapProjectChange()">
+                <select name="project_id" id="recapProjectSelect" class="form-control" style="width: 100%; max-width: 100%; box-sizing: border-box; text-overflow: ellipsis; overflow: hidden;" required onchange="onRecapProjectChange()">
                     <option value="">-- Pilih Proyek --</option>
-                    <?php foreach ($eligibleProjects as $p): ?>
-                        <option value="<?= (int)$p['project_id'] ?>" data-search="<?= htmlspecialchars(strtolower($p['project_code'] . ' ' . $p['project_name'])) ?>">
-                            <?= htmlspecialchars($p['project_code'] . ' — ' . $p['project_name']) ?>
+                    <?php foreach ($eligibleProjects as $p):
+                        $projLabel = $p['project_code'] . ' — ' . $p['project_name'];
+                    ?>
+                        <option value="<?= (int)$p['project_id'] ?>" data-search="<?= htmlspecialchars(strtolower($projLabel)) ?>" title="<?= htmlspecialchars($projLabel) ?>">
+                            <?= htmlspecialchars(mb_strimwidth($projLabel, 0, 72, '...')) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -293,55 +295,51 @@ $renderStatusBadge = static function (string $status): string {
                 <?php endif; ?>
             </div>
 
-            <div class="form-group" style="margin-bottom: 14px;">
-                <label class="form-label">Cakupan Kegiatan *</label>
-                <div style="display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 8px;">
-                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; cursor: pointer; font-weight: 600; color: #1e293b;">
-                        <input type="radio" name="activity_scope" value="all" checked onchange="toggleActivityScope()">
-                        Semua Kegiatan dalam Proyek
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; cursor: pointer; font-weight: 600; color: #1e293b;">
-                        <input type="radio" name="activity_scope" value="selected" onchange="toggleActivityScope()">
-                        Pilih Kegiatan Tertentu
-                    </label>
+            <div class="form-group" style="margin-bottom: 22px;">
+                <input type="hidden" name="activity_scope" id="activityScopeInput" value="all">
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; font-weight: 600; color: #1e293b;">
+                    <input type="checkbox" id="chkSelectActivities" onchange="toggleActivityScope()" disabled>
+                    Pilih kegiatan
+                </label>
+                <div style="margin-top: 8px; margin-left: 22px; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; text-align: left;">
+                    <div>&bull; Pilih proyek terlebih dahulu sebelum memilih kegiatan.</div>
+                    <div>&bull; Jika tidak memilih kegiatan tertentu, seluruh kegiatan dalam proyek akan otomatis dimasukkan ke dalam rekap.</div>
                 </div>
 
-                <div id="activitySelectorWrap" style="display: none; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 10px; background: #f8fafc;">
+                <div id="activitySelectorBtnWrap" style="display: none; margin-top: 12px; margin-left: 22px;">
+                    <button type="button" onclick="openActivityModal()" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-list-check"></i> Pilih Kegiatan
+                        <span id="recapActivityCounter" class="badge badge-info" style="margin-left: 4px;">0 terpilih</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Pemilihan Kegiatan Tertentu -->
+            <div id="modalSelectRecapActivities" class="modal" style="display: none; z-index: 1100;">
+                <div class="modal-content" style="width: min(680px, 94vw); max-width: 680px; padding: 24px; box-sizing: border-box;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
+                        <h4 style="font-size: 1rem; font-weight: 700; color: #1e330c; margin: 0;"><i class="fa-solid fa-list-check"></i> Pilih Kegiatan Tertentu</h4>
+                        <button type="button" onclick="document.getElementById('modalSelectRecapActivities').style.display='none'" style="background: none; border: none; font-size: 1.6rem; line-height: 1; padding: 0 4px; color: #64748b; cursor: pointer; flex-shrink: 0;" title="Tutup">&times;</button>
+                    </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                        <input type="text" id="recapActivitySearch" class="form-control" placeholder="Cari nama kegiatan..." style="flex: 1; min-width: 160px; height: 32px; font-size: 0.82rem;" oninput="filterRecapActivities()">
+                        <input type="text" id="recapActivitySearch" class="form-control" placeholder="Cari nama kegiatan..." style="flex: 1; min-width: 160px; height: 34px; font-size: 0.82rem;" oninput="filterRecapActivities()">
                         <div style="display: flex; gap: 6px;">
                             <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setAllRecapActivities(true)">Pilih Semua</button>
                             <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setAllRecapActivities(false)">Bersihkan</button>
                         </div>
                     </div>
-                    <div id="recapActivityList" style="max-height: 200px; overflow-y: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px;">
+                    <div id="recapActivityList" style="height: 300px; overflow-y: auto; overflow-x: hidden; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px;">
                         <div style="text-align: center; color: var(--text-muted); font-size: 0.82rem; padding: 14px;">Pilih proyek terlebih dahulu.</div>
                     </div>
-                    <div id="recapActivityCounter" style="font-size: 0.76rem; color: #475569; margin-top: 6px; font-weight: 600;">
-                        Terpilih: 0 dari 0 kegiatan
+                    <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                        <button type="button" onclick="document.getElementById('modalSelectRecapActivities').style.display='none'" class="btn btn-primary" style="padding: 8px 22px; font-size: 0.9rem; font-weight: 600;">Selesai</button>
                     </div>
-                </div>
-            </div>
-
-            <div class="form-group" style="margin-bottom: 14px;">
-                <label class="form-label">Periode Rekap</label>
-                <div style="padding: 8px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); font-size: 0.85rem; color: #334155;">
-                    <i class="fa-regular fa-calendar-check" style="color: #16a34a;"></i>
-                    Otomatis: <strong><?= date('F Y') ?></strong>
-                    <span style="display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Tanggal pembuatan rekap dicatat otomatis oleh sistem (<?= date('d M Y') ?>).</span>
-                </div>
-                <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.82rem; color: #475569; cursor: pointer;">
-                    <input type="checkbox" name="custom_periode" value="1" id="toggleCustomPeriode" onchange="document.getElementById('customPeriodeWrap').style.display = this.checked ? 'block' : 'none';">
-                    Ubah periode (untuk membuat rekap periode sebelumnya)
-                </label>
-                <div id="customPeriodeWrap" style="display: none; margin-top: 8px;">
-                    <input type="month" name="periode" value="<?= date('Y-m') ?>" max="<?= date('Y-m') ?>" class="form-control">
                 </div>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
                 <button type="button" onclick="toggleModal('modalCreateMEL')" class="btn btn-secondary">Batal</button>
-                <button type="submit" class="btn btn-primary" <?= empty($eligibleProjects) ? 'disabled' : '' ?>><i class="fa-solid fa-wand-magic-sparkles"></i> Susun Rancangan Rekap</button>
+                <button type="submit" class="btn btn-primary" <?= empty($eligibleProjects) ? 'disabled' : '' ?>><i class="fa-solid fa-wand-magic-sparkles"></i> Susun Rekap</button>
             </div>
         </form>
     </div>
@@ -375,9 +373,30 @@ function toggleActivityScope() {
     }
 }
 
+function toggleActivityScope() {
+    const isSelected = document.getElementById('chkSelectActivities')?.checked;
+    document.getElementById('activityScopeInput').value = isSelected ? 'selected' : 'all';
+    const btnWrap = document.getElementById('activitySelectorBtnWrap');
+    if (btnWrap) btnWrap.style.display = isSelected ? 'block' : 'none';
+    if (isSelected) {
+        renderRecapActivities();
+    }
+}
+
+function openActivityModal() {
+    renderRecapActivities();
+    document.getElementById('modalSelectRecapActivities').style.display = 'flex';
+}
+
 function onRecapProjectChange() {
-    const scope = document.querySelector('input[name="activity_scope"]:checked')?.value || 'all';
-    if (scope === 'selected') {
+    const pid = document.getElementById('recapProjectSelect').value;
+    const chk = document.getElementById('chkSelectActivities');
+    if (!chk) return;
+    chk.disabled = !pid;
+    if (!pid) {
+        chk.checked = false;
+        toggleActivityScope();
+    } else if (chk.checked) {
         renderRecapActivities();
     }
 }
