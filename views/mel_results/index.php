@@ -27,66 +27,70 @@ $renderStatusBadge = static function (string $status): string {
 };
 ?>
 
-<div class="card">
-    <div class="card-header" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
-        <div>
-            <h2 class="card-title">
-                <i class="fa-solid fa-chart-bar" style="color: var(--primary-dark);"></i>
-                <?= $isDirector ? 'Pemeriksaan & Pengesahan Rekap MEL' : ($isPL ? 'Pemeriksaan Rekap MEL (Project Leader)' : 'Penyusunan Rekap MEL') ?>
-            </h2>
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
-                <?= $isDirector
-                    ? 'Daftar Rekap MEL yang telah disetujui Project Leader untuk diperiksa dan disahkan.'
-                    : ($isPL
-                        ? 'Daftar Rekap MEL proyek Anda dari Staf MEL untuk diperiksa sebelum diteruskan ke Direktur.'
-                        : 'Susun rekap capaian proyek berdasarkan data aktual, periksa hasilnya, lalu kirimkan ke Project Leader.') ?>
-            </div>
-        </div>
-
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <form action="<?= BASE_URL ?>/mel-results" method="GET" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <div style="position: relative;">
-                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem;"></i>
-                    <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari proyek atau pengirim..." class="form-control" style="padding-left: 32px; width: 210px; height: 38px;">
-                </div>
-
-                <select name="project_id" class="form-control" style="width: 195px; height: 38px;" onchange="this.form.submit()">
-                    <option value="">Semua Proyek</option>
-                    <?php foreach ($projects as $p): ?>
-                        <option value="<?= (int)$p['project_id'] ?>" <?= ((int)($_GET['project_id'] ?? 0) === (int)$p['project_id']) ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($p['project_code'] . ' — ' . mb_substr($p['project_name'], 0, 30)) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-
-                <?php if (!$isReviewer): ?>
-                    <select name="status" class="form-control" style="width: 175px; height: 38px;" onchange="this.form.submit()">
-                        <option value="">Semua Status</option>
-                        <option value="Draf" <?= (($_GET['status'] ?? '') === 'Draf') ? 'selected' : '' ?>>Draf</option>
-                        <option value="Menunggu PL" <?= (($_GET['status'] ?? '') === 'Menunggu PL') ? 'selected' : '' ?>>Menunggu PL</option>
-                        <option value="Diajukan" <?= (($_GET['status'] ?? '') === 'Diajukan') ? 'selected' : '' ?>>Menunggu Direktur</option>
-                        <option value="Direvisi" <?= (($_GET['status'] ?? '') === 'Direvisi') ? 'selected' : '' ?>>Perlu Revisi</option>
-                        <option value="Disetujui" <?= (($_GET['status'] ?? '') === 'Disetujui') ? 'selected' : '' ?>>Disetujui</option>
-                    </select>
-                <?php endif; ?>
-
-                <input type="month" name="periode" value="<?= htmlspecialchars($_GET['periode'] ?? '') ?>" class="form-control" style="width: 150px; height: 38px;" title="Filter periode rekap" onchange="this.form.submit()">
-            </form>
-
-            <a href="<?= BASE_URL ?>/mel-results/export-pdf?<?= $exportQuery ?>" target="_blank" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;" title="Cetak / Unduh PDF">
-                <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> PDF
-            </a>
-            <a href="<?= BASE_URL ?>/mel-results/export-excel?<?= $exportQuery ?>" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;" title="Export Excel">
-                <i class="fa-solid fa-file-excel" style="color: #15803d;"></i> Excel
-            </a>
-
-            <?php if (!$isReviewer && AuthHelper::isMelRole($currentUser['role_id'])): ?>
-                <button type="button" onclick="toggleModal('modalCreateMEL')" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;">
-                    <i class="fa-solid fa-plus"></i> Buat Rekap Baru
-                </button>
-            <?php endif; ?>
-        </div>
+<!-- Header Halaman (di luar card) -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+    <div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: #1e330c; margin-bottom: 4px;">
+            <i class="fa-solid fa-chart-bar" style="color: var(--primary-dark);"></i>
+            <?= $isDirector ? 'Pemeriksaan & Pengesahan Rekap MEL' : ($isPL ? 'Pemeriksaan Rekap MEL (Project Leader)' : 'Rekap MEL') ?>
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+            <?= $isDirector
+                ? 'Daftar Rekap MEL yang telah disetujui Project Leader untuk diperiksa dan disahkan.'
+                : ($isPL
+                    ? 'Daftar Rekap MEL proyek Anda dari Staf MEL untuk diperiksa sebelum diteruskan ke Direktur.'
+                    : 'Susun rekap capaian proyek berdasarkan data aktual, periksa hasilnya, lalu kirimkan ke Project Leader.') ?>
+        </p>
     </div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <a href="<?= BASE_URL ?>/mel-results/export-pdf?<?= $exportQuery ?>" target="_blank" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;" title="Cetak / Unduh PDF">
+            <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> PDF
+        </a>
+        <a href="<?= BASE_URL ?>/mel-results/export-excel?<?= $exportQuery ?>" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;" title="Export Excel">
+            <i class="fa-solid fa-file-excel" style="color: #15803d;"></i> Excel
+        </a>
+        <?php if (!$isReviewer && AuthHelper::isMelRole($currentUser['role_id'])): ?>
+            <button type="button" onclick="toggleModal('modalCreateMEL')" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-plus"></i> Buat Rekap Baru
+            </button>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- Card Pencarian & Filter -->
+<div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+    <form action="<?= BASE_URL ?>/mel-results" method="GET" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 220px; position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+            <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari proyek atau pengirim..." class="form-control" style="padding-left: 38px; height: 38px;">
+        </div>
+
+        <select name="project_id" class="form-control" style="width: 210px; height: 38px;" onchange="this.form.submit()">
+            <option value="">Semua Proyek</option>
+            <?php foreach ($projects as $p): ?>
+                <option value="<?= (int)$p['project_id'] ?>" <?= ((int)($_GET['project_id'] ?? 0) === (int)$p['project_id']) ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($p['project_code'] . ' — ' . mb_substr($p['project_name'], 0, 30)) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+
+        <?php if (!$isReviewer): ?>
+            <select name="status" class="form-control" style="width: 175px; height: 38px;" onchange="this.form.submit()">
+                <option value="">Semua Status</option>
+                <option value="Draf" <?= (($_GET['status'] ?? '') === 'Draf') ? 'selected' : '' ?>>Draf</option>
+                <option value="Menunggu PL" <?= (($_GET['status'] ?? '') === 'Menunggu PL') ? 'selected' : '' ?>>Menunggu PL</option>
+                <option value="Diajukan" <?= (($_GET['status'] ?? '') === 'Diajukan') ? 'selected' : '' ?>>Menunggu Direktur</option>
+                <option value="Direvisi" <?= (($_GET['status'] ?? '') === 'Direvisi') ? 'selected' : '' ?>>Perlu Revisi</option>
+                <option value="Disetujui" <?= (($_GET['status'] ?? '') === 'Disetujui') ? 'selected' : '' ?>>Disetujui</option>
+            </select>
+        <?php endif; ?>
+
+        <input type="month" name="periode" value="<?= htmlspecialchars($_GET['periode'] ?? '') ?>" class="form-control" style="width: 155px; height: 38px;" title="Filter periode rekap" onchange="this.form.submit()">
+    </form>
+</div>
+
+<!-- Card Tabel Data -->
+<div class="card">
 
     <?php if ($isReviewer): ?>
         <!-- TAMPILAN KHUSUS PROJECT LEADER & DIREKTUR: DIKELOMPOKKAN PER STATUS -->

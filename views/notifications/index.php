@@ -44,15 +44,24 @@ require_once __DIR__ . '/../layouts/header.php';
 }
 </style>
 
-<div class="card">
-    <div class="card-header">
-        <h2 class="card-title"><i class="fa-solid fa-bell" style="color: var(--primary-dark);"></i> Notifikasi & Pengingat Jadwal (Reminders)</h2>
-        <div>
-            <a href="<?= BASE_URL ?>/notifications/read?id=0" class="btn btn-secondary btn-sm">
-                <i class="fa-solid fa-check-double"></i> Tandai Semua Sudah Dibaca
-            </a>
-        </div>
+<!-- Header Halaman (di luar card) -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+    <div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: #1e330c; margin-bottom: 4px;">
+            <i class="fa-solid fa-bell" style="color: var(--primary-dark);"></i> Notifikasi &amp; Pengingat Jadwal
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+            Pemberitahuan aktivitas terbaru, persetujuan, dan pengingat jadwal kegiatan.
+        </p>
     </div>
+    <div>
+        <a href="<?= BASE_URL ?>/notifications/read?id=0" class="btn btn-secondary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-check-double"></i> Tandai Semua Sudah Dibaca
+        </a>
+    </div>
+</div>
+
+<div class="card">
 
     <div style="display: flex; flex-direction: column; gap: 12px;">
         <?php if (empty($notifications)): ?>

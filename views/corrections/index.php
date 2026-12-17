@@ -2,10 +2,19 @@
 require_once __DIR__ . '/../layouts/header.php';
 ?>
 
-<div class="card">
-    <div class="card-header">
-        <h2 class="card-title"><i class="fa-solid fa-rotate-left" style="color: var(--primary-dark);"></i> Permintaan Perbaikan & Klarifikasi (Correction Requests)</h2>
+<!-- Header Halaman (di luar card) -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+    <div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: #1e330c; margin-bottom: 4px;">
+            <i class="fa-solid fa-rotate-left" style="color: var(--primary-dark);"></i> Permintaan Perbaikan &amp; Klarifikasi
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+            Daftar permintaan perbaikan laporan lapangan dari Project Leader.
+        </p>
     </div>
+</div>
+
+<div class="card">
 
     <div class="table-responsive">
         <table class="table">

@@ -3,46 +3,55 @@ require_once __DIR__ . '/../layouts/header.php';
 ?>
 
 <?php if ($currentUser['role_id'] == 1): // Tampilan Khusus Staf Lapangan: Daftar Kegiatan Penugasan ?>
-<div class="card" style="margin-bottom: 24px;">
-    <div class="card-header" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
-        <div>
-            <h2 class="card-title"><i class="fa-solid fa-list-check" style="color: var(--primary-dark);"></i> Kegiatan Penugasan Lapangan</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Daftar seluruh kegiatan di bawah proyek tempat Anda ditugaskan, lengkap dengan target, capaian terverifikasi, dan tenggat waktu.</p>
+<!-- Header Halaman (di luar card) -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+    <div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: #1e330c; margin-bottom: 4px;">
+            <i class="fa-solid fa-list-check" style="color: var(--primary-dark);"></i> Kegiatan Penugasan Lapangan
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+            Daftar seluruh kegiatan di bawah proyek tempat Anda ditugaskan, lengkap dengan target, capaian terverifikasi, dan tenggat waktu.
+        </p>
+    </div>
+</div>
+
+<!-- Card Pencarian & Filter Kegiatan -->
+<div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+    <form action="<?= BASE_URL ?>/projects" method="GET" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 220px; position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+            <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari kegiatan/lokasi..." class="form-control" style="padding-left: 38px; height: 38px;">
         </div>
 
-        <!-- Filter & Pencarian Kegiatan -->
-        <form action="<?= BASE_URL ?>/projects" method="GET" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <div style="position: relative;">
-                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem;"></i>
-                <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari kegiatan/lokasi..." class="form-control" style="padding-left: 32px; width: 220px; height: 38px;">
-            </div>
+        <select name="status" class="form-control" style="width: 150px; height: 38px;" onchange="this.form.submit()">
+            <option value="">Semua Status</option>
+            <option value="Berjalan" <?= ($_GET['status'] ?? '') === 'Berjalan' ? 'selected' : '' ?>>Berjalan</option>
+            <option value="Selesai" <?= ($_GET['status'] ?? '') === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
+            <option value="Perencanaan" <?= ($_GET['status'] ?? '') === 'Perencanaan' ? 'selected' : '' ?>>Perencanaan</option>
+        </select>
 
-            <select name="status" class="form-control" style="width: 130px; height: 38px;" onchange="this.form.submit()">
-                <option value="">Semua Status</option>
-                <option value="Berjalan" <?= ($_GET['status'] ?? '') === 'Berjalan' ? 'selected' : '' ?>>Berjalan</option>
-                <option value="Selesai" <?= ($_GET['status'] ?? '') === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
-                <option value="Perencanaan" <?= ($_GET['status'] ?? '') === 'Perencanaan' ? 'selected' : '' ?>>Perencanaan</option>
-            </select>
+        <select name="project_id" class="form-control" style="width: 185px; height: 38px;" onchange="this.form.submit()">
+            <option value="">Semua Proyek</option>
+            <?php foreach ($projects as $pr): ?>
+                <option value="<?= $pr['project_id'] ?>" <?= (isset($_GET['project_id']) && (int)$_GET['project_id'] === (int)$pr['project_id']) ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($pr['project_name']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
 
-            <select name="project_id" class="form-control" style="width: 160px; height: 38px;" onchange="this.form.submit()">
-                <option value="">Semua Proyek</option>
-                <?php foreach ($projects as $pr): ?>
-                    <option value="<?= $pr['project_id'] ?>" <?= (isset($_GET['project_id']) && (int)$_GET['project_id'] === (int)$pr['project_id']) ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($pr['project_name']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
+        <button type="submit" class="btn btn-secondary" style="height: 38px;">
+            <i class="fa-solid fa-filter"></i> Filter
+        </button>
+        <?php if (!empty($_GET['search']) || !empty($_GET['status']) || !empty($_GET['project_id'])): ?>
+            <a href="<?= BASE_URL ?>/projects" class="btn btn-secondary" style="height: 38px; color: #ef4444; display: inline-flex; align-items: center;" title="Reset Filter">
+                <i class="fa-solid fa-xmark"></i> Reset
+            </a>
+        <?php endif; ?>
+    </form>
+</div>
 
-            <button type="submit" class="btn btn-secondary btn-sm" style="height: 38px;">
-                <i class="fa-solid fa-filter"></i> Filter
-            </button>
-            <?php if (!empty($_GET['search']) || !empty($_GET['status']) || !empty($_GET['project_id'])): ?>
-                <a href="<?= BASE_URL ?>/projects" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center;" title="Reset Filter">
-                    <i class="fa-solid fa-xmark"></i>
-                </a>
-            <?php endif; ?>
-        </form>
-    </div>
+<!-- Card Tabel Kegiatan -->
+<div class="card" style="margin-bottom: 24px;">
 
     <div class="table-responsive">
         <table class="table">
@@ -142,41 +151,53 @@ require_once __DIR__ . '/../layouts/header.php';
 </div>
 <?php endif; ?>
 
-<div class="card">
-    <div class="card-header" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
-        <h2 class="card-title"><i class="fa-solid fa-folder-open" style="color: var(--primary-dark);"></i> Daftar Proyek & Program</h2>
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <!-- Form Pencarian & Filter Proyek -->
-            <form action="<?= BASE_URL ?>/projects" method="GET" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <div style="position: relative;">
-                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem;"></i>
-                    <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari nama atau kode proyek..." class="form-control" style="padding-left: 32px; width: 230px; height: 38px;">
-                </div>
-
-                <select name="status" class="form-control" style="width: 150px; height: 38px;" onchange="this.form.submit()">
-                    <option value="">Semua Status</option>
-                    <option value="Aktif" <?= (isset($_GET['status']) && $_GET['status'] === 'Aktif') ? 'selected' : '' ?>>Aktif</option>
-                    <option value="Selesai" <?= (isset($_GET['status']) && $_GET['status'] === 'Selesai') ? 'selected' : '' ?>>Selesai</option>
-                    <option value="Draft" <?= (isset($_GET['status']) && $_GET['status'] === 'Draft') ? 'selected' : '' ?>>Draft</option>
-                </select>
-
-                <button type="submit" class="btn btn-secondary btn-sm" style="height: 38px;" title="Cari data">
-                    <i class="fa-solid fa-search"></i>
-                </button>
-                <?php if (!empty($_GET['search']) || !empty($_GET['status'])): ?>
-                    <a href="<?= BASE_URL ?>/projects" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center;" title="Reset Filter">
-                        <i class="fa-solid fa-xmark"></i>
-                    </a>
-                <?php endif; ?>
-            </form>
-
-            <?php if (AuthHelper::isMelRole($currentUser['role_id'])): // Hanya Staf MEL (Direktur hanya memantau) ?>
-                <a href="<?= BASE_URL ?>/projects/create" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center;">
-                    <i class="fa-solid fa-plus"></i> Tambah Proyek Baru
-                </a>
-            <?php endif; ?>
-        </div>
+<!-- Header Halaman (di luar card) -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+    <div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: #1e330c; margin-bottom: 4px;">
+            <i class="fa-solid fa-folder-open" style="color: var(--primary-dark);"></i> Daftar Proyek &amp; Program
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+            Kelola daftar proyek, periode pelaksanaan, rincian kegiatan, dan indikator kinerja.
+        </p>
     </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <?php if (AuthHelper::isMelRole($currentUser['role_id'])): // Hanya Staf MEL & Manager MEL ?>
+            <a href="<?= BASE_URL ?>/projects/create" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center;">
+                <i class="fa-solid fa-plus"></i> Tambah Proyek Baru
+            </a>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- Card Pencarian & Filter Proyek -->
+<div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+    <form action="<?= BASE_URL ?>/projects" method="GET" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 240px; position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+            <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari nama atau kode proyek..." class="form-control" style="padding-left: 38px; height: 38px;">
+        </div>
+
+        <select name="status" class="form-control" style="width: 170px; height: 38px;" onchange="this.form.submit()">
+            <option value="">Semua Status</option>
+            <option value="Aktif" <?= (isset($_GET['status']) && $_GET['status'] === 'Aktif') ? 'selected' : '' ?>>Aktif</option>
+            <option value="Selesai" <?= (isset($_GET['status']) && $_GET['status'] === 'Selesai') ? 'selected' : '' ?>>Selesai</option>
+            <option value="Draft" <?= (isset($_GET['status']) && $_GET['status'] === 'Draft') ? 'selected' : '' ?>>Draft</option>
+        </select>
+
+        <button type="submit" class="btn btn-secondary" style="height: 38px;" title="Cari data">
+            <i class="fa-solid fa-search"></i> Cari
+        </button>
+        <?php if (!empty($_GET['search']) || !empty($_GET['status'])): ?>
+            <a href="<?= BASE_URL ?>/projects" class="btn btn-secondary" style="height: 38px; color: #ef4444; display: inline-flex; align-items: center;" title="Reset Filter">
+                <i class="fa-solid fa-xmark"></i> Reset
+            </a>
+        <?php endif; ?>
+    </form>
+</div>
+
+<!-- Card Tabel Daftar Proyek -->
+<div class="card">
 
     <?php if (!empty($_GET['search']) || !empty($_GET['status'])): ?>
         <div style="padding: 10px 16px; background-color: #f8fafc; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; color: #475569; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">

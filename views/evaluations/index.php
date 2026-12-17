@@ -3,37 +3,45 @@ require_once __DIR__ . '/../layouts/header.php';
 ?>
 
 <?php if ($currentUser['role_id'] == 4): ?>
+    <!-- Header Halaman (di luar card) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+        <div>
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: #1e330c; margin-bottom: 4px;">
+                <i class="fa-solid fa-chart-line" style="color: var(--primary-dark);"></i> Ringkasan Capaian Indikator &amp; Proyek
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+                Pemantauan capaian realisasi kegiatan dan hasil evaluasi Project Leader.
+            </p>
+        </div>
+    </div>
+
+    <!-- Card Pencarian & Filter -->
+    <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+        <form method="GET" action="<?= BASE_URL ?>/evaluations" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 240px; position: relative;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem;"></i>
+                <input type="text" name="search" class="form-control" style="padding-left: 38px; height: 38px;" placeholder="Cari kegiatan/proyek..." value="<?= htmlspecialchars($_GET['search'] ?? '') ?>">
+            </div>
+
+            <select name="result" class="form-control" style="width: 190px; height: 38px;" onchange="this.form.submit()">
+                <option value="">-- Semua Evaluasi --</option>
+                <option value="Sesuai" <?= (isset($_GET['result']) && $_GET['result'] === 'Sesuai') ? 'selected' : '' ?>>Sesuai</option>
+                <option value="Perlu Perbaikan" <?= (isset($_GET['result']) && ($_GET['result'] === 'Perlu Perbaikan' || $_GET['result'] === 'Tidak Sesuai')) ? 'selected' : '' ?>>Perlu Perbaikan</option>
+            </select>
+
+            <button type="submit" class="btn btn-secondary" style="height: 38px;" title="Cari">
+                <i class="fa-solid fa-filter"></i> Filter
+            </button>
+            <?php if (!empty($_GET['search']) || !empty($_GET['result'])): ?>
+                <a href="<?= BASE_URL ?>/evaluations" class="btn btn-secondary" style="height: 38px; color: #ef4444; display: inline-flex; align-items: center;" title="Reset Filter">
+                    <i class="fa-solid fa-xmark"></i> Reset
+                </a>
+            <?php endif; ?>
+        </form>
+    </div>
+
     <!-- Tabel Ringkasan Capaian Direktur -->
     <div class="card">
-        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-            <div>
-                <h2 class="card-title"><i class="fa-solid fa-chart-line" style="color: var(--primary-dark);"></i> Ringkasan Capaian Indikator & Proyek</h2>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Pemantauan capaian realisasi kegiatan dan hasil evaluasi Project Leader.</p>
-            </div>
-            
-            <!-- Filter & Pencarian -->
-            <form method="GET" action="<?= BASE_URL ?>/evaluations" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <div style="position: relative;">
-                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.85rem;"></i>
-                    <input type="text" name="search" class="form-control" style="padding-left: 34px; width: 220px; height: 38px;" placeholder="Cari kegiatan/proyek..." value="<?= htmlspecialchars($_GET['search'] ?? '') ?>">
-                </div>
-
-                <select name="result" class="form-control" style="width: 190px; height: 38px;" onchange="this.form.submit()">
-                    <option value="">-- Semua Evaluasi --</option>
-                    <option value="Sesuai" <?= (isset($_GET['result']) && $_GET['result'] === 'Sesuai') ? 'selected' : '' ?>>Sesuai</option>
-                    <option value="Perlu Perbaikan" <?= (isset($_GET['result']) && ($_GET['result'] === 'Perlu Perbaikan' || $_GET['result'] === 'Tidak Sesuai')) ? 'selected' : '' ?>>Perlu Perbaikan</option>
-                </select>
-
-                <button type="submit" class="btn btn-secondary btn-sm" style="height: 38px; padding: 0 14px;" title="Cari">
-                    <i class="fa-solid fa-filter"></i> Filter
-                </button>
-                <?php if (!empty($_GET['search']) || !empty($_GET['result'])): ?>
-                    <a href="<?= BASE_URL ?>/evaluations" class="btn btn-secondary btn-sm" style="height: 38px; padding: 0 12px; display: inline-flex; align-items: center;" title="Reset Filter">
-                        <i class="fa-solid fa-rotate-left"></i>
-                    </a>
-                <?php endif; ?>
-            </form>
-        </div>
 
         <div class="table-responsive">
             <table class="table">
@@ -274,40 +282,48 @@ require_once __DIR__ . '/../layouts/header.php';
     <?php endif; ?>
 <?php else: ?>
     <!-- Halaman Evaluasi Kinerja untuk Role Project Leader -->
-    <!-- 1. Fitur Pencarian & Pemantauan Laporan Lapangan Masuk -->
-    <div class="card" style="margin-bottom: 24px;">
-        <div class="card-header" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
-            <div>
-                <h2 class="card-title"><i class="fa-solid fa-magnifying-glass-chart" style="color: var(--primary-dark);"></i> Pencarian & Pemantauan Laporan Lapangan</h2>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Cari, temukan, dan evaluasi laporan lapangan yang telah dikirim oleh pelapor untuk proyek di bawah kewenangan Anda.</p>
-            </div>
-            
-            <!-- Form Pencarian Laporan Lapangan -->
-            <form action="<?= BASE_URL ?>/evaluations" method="GET" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <div style="position: relative;">
-                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem;"></i>
-                    <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari nama pelapor, proyek, atau kegiatan..." class="form-control" style="padding-left: 32px; width: 320px; height: 38px;">
-                </div>
-
-                <select name="status" class="form-control" style="width: 170px; height: 38px;" onchange="this.form.submit()">
-                    <option value="">-- Semua Status --</option>
-                    <option value="Diajukan" <?= (isset($_GET['status']) && $_GET['status'] === 'Diajukan') ? 'selected' : '' ?>>Diajukan (Perlu Evaluasi)</option>
-                    <option value="Dievaluasi" <?= (isset($_GET['status']) && $_GET['status'] === 'Dievaluasi') ? 'selected' : '' ?>>Dievaluasi / Sesuai</option>
-                    <option value="Perlu Perbaikan" <?= (isset($_GET['status']) && $_GET['status'] === 'Perlu Perbaikan') ? 'selected' : '' ?>>Perlu Perbaikan</option>
-                    <option value="Draft" <?= (isset($_GET['status']) && $_GET['status'] === 'Draft') ? 'selected' : '' ?>>Draft</option>
-                </select>
-
-                <button type="submit" class="btn btn-primary btn-sm" style="height: 38px;" title="Cari Laporan">
-                    <i class="fa-solid fa-magnifying-glass"></i> Cari
-                </button>
-
-                <?php if (!empty($_GET['search']) || !empty($_GET['status'])): ?>
-                    <a href="<?= BASE_URL ?>/evaluations" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center;" title="Reset Pencarian">
-                        <i class="fa-solid fa-xmark"></i> Reset
-                    </a>
-                <?php endif; ?>
-            </form>
+    <!-- Header Halaman (di luar card) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+        <div>
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: #1e330c; margin-bottom: 4px;">
+                <i class="fa-solid fa-magnifying-glass-chart" style="color: var(--primary-dark);"></i> Evaluasi Kinerja &amp; Pemantauan Laporan
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+                Cari, temukan, dan evaluasi laporan lapangan yang telah dikirim oleh pelapor untuk proyek di bawah kewenangan Anda.
+            </p>
         </div>
+    </div>
+
+    <!-- Card Pencarian & Filter Laporan Lapangan -->
+    <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+        <form action="<?= BASE_URL ?>/evaluations" method="GET" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 240px; position: relative;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
+                <input type="text" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" placeholder="Cari nama pelapor, proyek, atau kegiatan..." class="form-control" style="padding-left: 38px; height: 38px;">
+            </div>
+
+            <select name="status" class="form-control" style="width: 190px; height: 38px;" onchange="this.form.submit()">
+                <option value="">-- Semua Status --</option>
+                <option value="Diajukan" <?= (isset($_GET['status']) && $_GET['status'] === 'Diajukan') ? 'selected' : '' ?>>Diajukan (Perlu Evaluasi)</option>
+                <option value="Dievaluasi" <?= (isset($_GET['status']) && $_GET['status'] === 'Dievaluasi') ? 'selected' : '' ?>>Dievaluasi / Sesuai</option>
+                <option value="Perlu Perbaikan" <?= (isset($_GET['status']) && $_GET['status'] === 'Perlu Perbaikan') ? 'selected' : '' ?>>Perlu Perbaikan</option>
+                <option value="Draft" <?= (isset($_GET['status']) && $_GET['status'] === 'Draft') ? 'selected' : '' ?>>Draft</option>
+            </select>
+
+            <button type="submit" class="btn btn-secondary" style="height: 38px;" title="Cari Laporan">
+                <i class="fa-solid fa-magnifying-glass"></i> Cari
+            </button>
+
+            <?php if (!empty($_GET['search']) || !empty($_GET['status'])): ?>
+                <a href="<?= BASE_URL ?>/evaluations" class="btn btn-secondary" style="height: 38px; color: #ef4444; display: inline-flex; align-items: center;" title="Reset Pencarian">
+                    <i class="fa-solid fa-xmark"></i> Reset
+                </a>
+            <?php endif; ?>
+        </form>
+    </div>
+
+    <!-- Card Tabel Pemantauan Laporan Lapangan -->
+    <div class="card" style="margin-bottom: 24px;">
 
         <?php if (!empty($_GET['search']) || !empty($_GET['status'])): ?>
             <div style="padding: 10px 20px; background: #f8fafc; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; color: #475569;">
